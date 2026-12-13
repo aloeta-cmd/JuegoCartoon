@@ -372,7 +372,8 @@ export class Nubarrona {
         this.hazards.splice(i, 1);
         continue;
       }
-      if (!h.absorbed && !p.dead) {
+      for (const p of g.players) {
+        if (h.absorbed || p.dead) continue;
         const b = p.box;
         if (b.x + b.w > h.x - h.w * 0.4 && b.x < h.x + h.w * 0.4) {
           if (p.touch({ kind: 'bolt' })) h.absorbed = true;

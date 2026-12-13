@@ -35,7 +35,12 @@ export class Fight {
     this.fx = new Fx();
     this.shots = [];
     this.bullets = [];
-    this.player = new Player(this);
+    this.coop = !!this.app.coop;
+    this.app.input.coop = this.coop;
+    this.players = [new Player(this, 0)];
+    if (this.coop) this.players.push(new Player(this, 1));
+    this.player = this.players[0]; // «foco» de los jefes: va cambiando entre jugadores vivos
+    this.focusT = 0;
     this.camX = 0;
     this.level = null;
     this.boss = new this.entry.Boss(this);
@@ -51,7 +56,7 @@ export class Fight {
     this.darkTarget = 0;
     this.endT = 0;
     this.fightTime = 0;
-    this.player.locked = true;
+    for (const p of this.players) p.locked = true;
     this.audio.setIntensity(0);
     this.audio.stop();
     this.audio.play(this.def.song || 'boss1');
@@ -87,7 +92,86 @@ export class Fight {
     return [this.camX + 20, this.level.worldW - 20];
   }
 
-  onPlayerDead() {
+  // Relevo de luz: en cooperativo, quien cae se queda como lucecita hasta que el otro lo reenciende
+  updateCoop(dt) {
+    const live = this.players.filter((p) => !p.dead);
+    this.focusT -= dt;
+    if (live.length && (this.focusT <= 0 || this.player.dead)) {
+      this.focusT = 3 + Math.random() * 2;
+      this.player = live[Math.floor(Math.random() * live.length)];
+    }
+    for (const p of this.players) {
+      if (!p.dead) continue;
+      const mate = this.players.find((q) => q !== p && !q.dead);
+      if (!mate) continue;
+      const [wx, wy] = this.wispPos(p);
+      const near = Math.hypot(mate.x - wx, mate.y - 30 - wy) < 70;
+      p.revive = near ? p.revive + dt : Math.max(0, p.revive - dt * 0.5);
+      if (p.revive >= 0.9) this.revivePlayer(p);
+    }
+  }
+
+  wispPos(p) {
+    if (this.level) {
+      // en los tejados la lucecita sigue de cerca al compañero
+      const mate = this.players.find((q) => q !== p && !q.dead);
+      if (mate) {
+        p.wx = p.wx == null ? mate.x : p.wx + (mate.x - 80 * mate.face - p.wx) * 0.02;
+        p.wy = Math.min(mate.y - 90, 380);
+        return [p.wx, p.wy + Math.sin(this.t * 3) * 6];
+      }
+    }
+    return [p.x, Math.min(p.y, GROUND) - 60 + Math.sin(this.t * 3) * 6];
+  }
+
+  revivePlayer(p, silent = false) {
+    const mate = this.players.find((q) => q !== p && !q.dead);
+    p.dead = false;
+    p.hp = 1;
+    p.revive = 0;
+    p.iframes = 2;
+    p.hurtBlink = 2;
+    p.wx = null;
+    if (mate) {
+      p.x = mate.x - 30 * mate.face;
+      p.y = mate.y;
+      p.vy = 0;
+      p.onGround = mate.onGround;
+    }
+    if (!silent) {
+      this.audio.sfx('flash');
+      this.fx.ring(p.x, p.y - 30, '#fff6c8');
+      this.fx.word(p.x, p.y - 90, '¡REENCENDIDO!', '#fff6c8', 26);
+    }
+  }
+
+  drawWisps(ctx) {
+    for (const p of this.players) {
+      if (!p.dead || !this.coop || this.state !== 'play') continue;
+      const [x, y] = this.wispPos(p);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(255,220,120,${0.35 + 0.15 * Math.sin(this.t * 8)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      inkBlob(ctx, x, y, 8, 10, p.slot === 1 ? '#ffcc4d' : '#fff0a8', 2, 4800 + p.slot);
+      ctx.strokeStyle = '#fff6c8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(x, y, 28, -Math.PI / 2, -Math.PI / 2 + (p.revive / 0.9) * Math.PI * 2);
+      ctx.stroke();
+      cardText(ctx, `¡Reenciende a ${p.name}!`, x, y - 40, 14, '#fff6c8', INK, 'center', 4810 + p.slot);
+    }
+  }
+
+  onPlayerDead(who) {
+    if (this.coop && this.players.some((p) => !p.dead)) {
+      this.audio.sfx('lose');
+      this.fx.word(who.x, who.y - 90, '¡SE APAGÓ!', '#fff6c8', 28);
+      return;
+    }
     this.state = 'dead';
     this.endT = 0;
     this.audio.stop();
@@ -97,9 +181,12 @@ export class Fight {
   onBossKO() {
     this.state = 'ko';
     this.endT = 0;
-    this.player.locked = true;
-    this.player.iframes = 99;
-    this.player.victory = true;
+    for (const p of this.players) {
+      if (p.dead) this.revivePlayer(p, true);
+      p.locked = true;
+      p.iframes = 99;
+      p.victory = true;
+    }
     this.audio.stop();
     this.audio.sfx('victory');
   }
@@ -129,13 +216,16 @@ export class Fight {
     if (this.state === 'intro' && this.t > 2.4) {
       this.state = 'play';
       this.started = true;
-      this.player.locked = false;
+      for (const p of this.players) p.locked = false;
     }
     if (this.state === 'play') this.fightTime += dt;
 
-    this.player.update(dt, inp);
+    for (const p of this.players) p.update(dt, inp.forPlayer(p.slot));
+    if (this.coop) this.updateCoop(dt);
     if (this.level) {
-      const target = clamp(this.player.x - 360, 0, this.level.worldW - W);
+      const live = this.players.filter((p) => !p.dead);
+      const ax = (live.length ? live : this.players).reduce((a, p) => a + p.x, 0) / (live.length || this.players.length);
+      const target = clamp(ax - 360, 0, this.level.worldW - W);
       // la cámara sólo avanza: el camino a la función es de ida
       this.camX = Math.max(this.camX, this.camX + (target - this.camX) * Math.min(1, dt * 5));
       this.fx.camX = this.camX;
@@ -155,13 +245,14 @@ export class Fight {
     if (this.state === 'ko') {
       this.endT += dt;
       if (this.endT > 4.2) {
-        const s = this.player.stats;
+        const sum = (k) => this.players.reduce((a, p) => a + p.stats[k], 0);
         this.app.showResults({
           boss: this.def,
           time: this.fightTime,
-          hits: s.hits,
-          flashes: s.flashes,
-          supers: s.supers,
+          hits: sum('hits'),
+          flashes: sum('flashes'),
+          supers: sum('supers'),
+          coop: this.coop,
           hp: this.player.hp,
           ...(this.level ? this.level.stats() : {}),
         });
@@ -262,10 +353,7 @@ export class Fight {
   }
 
   updateBullets(dt) {
-    const p = this.player;
     const B = this.bullets;
-    const box = p.box;
-    const [pcx, pcy] = p.center();
     for (let i = B.length - 1; i >= 0; i--) {
       const b = B[i];
       let remove = !!b.dead;
@@ -298,7 +386,11 @@ export class Fight {
       }
       if (!b.update && (b.x < -60 || b.x > W + 60 || b.y < -200)) remove = true;
 
-      if (!remove && !p.dead && !b.noHit) {
+      for (const p of this.players) {
+      if (remove || p.dead || b.noHit) continue;
+      const box = p.box;
+      const [pcx, pcy] = p.center();
+      {
         let touching;
         if (p.flashT > 0) {
           touching = Math.hypot(b.x - pcx, b.y - pcy) < 44 + b.r;
@@ -313,6 +405,7 @@ export class Fight {
           if (!b.persist) remove = true;
           else if (absorbed) b.onAbsorb?.(this, b);
         }
+      }
       }
       if (remove) {
         B[i] = B[B.length - 1];
@@ -330,7 +423,8 @@ export class Fight {
     this.boss.drawHazards(ctx);
     this.boss.draw(ctx);
     this.drawShadow(ctx);
-    this.player.draw(ctx);
+    for (let i = this.players.length - 1; i >= 0; i--) if (!(this.coop && this.players[i].dead && this.state === 'play')) this.players[i].draw(ctx);
+    this.drawWisps(ctx);
     this.drawShots(ctx);
     this.drawBullets(ctx);
     this.boss.drawFront?.(ctx);
@@ -344,7 +438,10 @@ export class Fight {
   }
 
   drawShadow(ctx) {
-    const p = this.player;
+    for (const p of this.players) this.drawShadowOf(ctx, p);
+  }
+
+  drawShadowOf(ctx, p) {
     const gy = this.level ? this.level.shadowY(p.x, p.y) : GROUND;
     if (gy == null) return;
     const h = clamp((gy - p.y) / 300, 0, 1);
@@ -443,8 +540,9 @@ export class Fight {
     }
   }
 
-  drawHud(ctx) {
-    const p = this.player;
+  drawPlayerHud(ctx, p, ox) {
+    ctx.save();
+    ctx.translate(ox, 0);
     // en táctil el marcador sube arriba para no quedar bajo la palanca
     const by = this.app.input.usingTouch ? 40 : H - 34;
     // bombillas de vida
@@ -488,6 +586,13 @@ export class Fight {
     cardText(ctx, w.name, 290, by - 2, 18, w.color, INK, 'left', 4300);
     for (let i = 0; i < p.charged; i++) starburst(ctx, 390 + i * 20, by - 2, 8, 5, '#fff6c8', 4400 + i, this.t * 4);
 
+    if (this.coop) cardText(ctx, p.name, 34, (this.app.input.usingTouch ? 40 : H - 34) - 24, 13, p.slot === 1 ? '#ffcc4d' : '#f2b84b', INK, 'left', 4290 + p.slot);
+    ctx.restore();
+  }
+
+  drawHud(ctx) {
+    this.drawPlayerHud(ctx, this.players[0], 0);
+    if (this.coop) this.drawPlayerHud(ctx, this.players[1], W - 440);
     // tormentómetro (vida del jefe)
     if (this.state !== 'intro' || this.t > 1.2) {
       const bw = 260;

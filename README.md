@@ -30,7 +30,7 @@ En móvil aparecen controles táctiles (horizontal, pantalla completa).
 
 **Destello**: pulsa justo antes de que te toque un proyectil (¡también los rayos!) para absorberlo; tu cola lo devuelve como rayo al jefe y carga el medidor de luz. Con 5 cargas, lanza el **Fogonazo**.
 
-## Estado (v0.6.0)
+## Estado (v0.7.0)
 
 - **Chispa rediseñado**: luciérnaga acomodadora de cine dibujada por partes (tinta de grosor variable, sombreado plano de 2 tonos, brillos) con animador propio: respiración, carrera con smears, anticipación y follow-through, Destello, Fogonazo, victoria y derrota. Hoja de modelo en `docs/hoja-modelo-chispa.png` (se regenera abriendo `tools/hoja-modelo.html` con `npm run dev`).
 - Función 1: **Doña Nubarrona** (3 fases), redibujada al nivel de la hoja de modelo (`docs/hoja-modelo-nubarrona.png`).
@@ -43,4 +43,5 @@ En móvil aparecen controles táctiles (horizontal, pantalla completa).
 - Gran final: **Madame Polilla** en la sala del Cine Gran Farolillo (3 fases: obertura con polvo de escamas, rayos de proyector y sobrinas polillas; apagón en el que sólo alumbra Chispa; gran aria con notas y rollos de película). Se desbloquea al superar las tres funciones.
 - **Final y créditos**: el reparto saluda en el escenario mientras los créditos pasan por la pantalla del cine.
 - Hojas de modelo: `docs/hoja-modelo-polilla.png` y `docs/hoja-modelo-tejados.png`.
-- Próximamente: Pabilo (segundo jugador local), accesibilidad y modo fácil.
+- **Pabilo** (2.º jugador local, «Jugadores: 2» en el menú): el proyeccionista del cine, una velita con llama por pelo. Teclado compartido (Chispa: WASD + G/F/H/R/Q/E · Pabilo: flechas + K/J/L/I/U/O) o un mando por jugador. **Relevo de luz**: si uno se apaga, el otro lo reenciende quedándose junto a su lucecita. Hoja en `docs/hoja-modelo-pabilo.png`.
+- Próximamente: accesibilidad, modo fácil y pulido para móvil.

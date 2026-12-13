@@ -266,9 +266,10 @@ export class TejadosLevel {
   }
 
   start() {
-    const p = this.game.player;
-    p.x = 250;
-    p.y = 420;
+    for (const p of this.game.players) {
+      p.x = 250 - p.slot * 70;
+      p.y = 420;
+    }
   }
 
   get progress() {
@@ -372,7 +373,7 @@ export class TejadosLevel {
     if (!g.started) return;
 
     // progreso
-    this.best = Math.max(this.best, p.x);
+    for (const q of g.players) if (!q.dead) this.best = Math.max(this.best, q.x);
     this.hp = Math.max(0, GOAL_X - this.best);
     const k = this.progress;
     const phase = k < 0.36 ? 1 : k < 0.72 ? 2 : 3;
@@ -380,18 +381,25 @@ export class TejadosLevel {
       this.phase = phase;
       g.audio.setIntensity(phase - 1);
     }
+    for (const p of g.players) {
 
     // caída a la calle
     if (p.y > PIT_Y && !p.dead) {
       g.audio.sfx('lose');
       p.hurt();
       if (!p.dead) {
-        p.x = this.check;
-        p.y = roofAt(this.check) - 2;
+        const mate = g.players.find((q) => q !== p && !q.dead && q.onGround);
         p.vx = 0;
         p.vy = 0;
         p.onGround = true;
-        g.camX = clamp(this.check - 360, 0, WORLD_W - W);
+        if (mate) {
+          p.x = mate.x;
+          p.y = mate.y;
+        } else {
+          p.x = this.check;
+          p.y = roofAt(this.check) - 2;
+          g.camX = clamp(this.check - 360, 0, WORLD_W - W);
+        }
         g.fx.word(p.x, p.y - 90, '¡UPS!', '#fff6c8', 30);
       }
     }
@@ -399,7 +407,7 @@ export class TejadosLevel {
 
     // faroles
     CHECKPOINTS.forEach((cx, i) => {
-      if (!this.checkOn[i] && p.x > cx) {
+      if (!this.checkOn[i] && p.x > cx && !p.dead) {
         this.checkOn[i] = true;
         this.check = cx + 10;
         g.audio.sfx('select');
@@ -409,7 +417,7 @@ export class TejadosLevel {
 
     // entradas
     for (const tk of this.tickets) {
-      if (tk.got) continue;
+      if (tk.got || p.dead) continue;
       const [cx, cy] = p.center();
       if (Math.hypot(cx - tk.x, cy - tk.y) < 34) {
         tk.got = true;
@@ -417,6 +425,8 @@ export class TejadosLevel {
         g.fx.word(tk.x, tk.y - 30, `¡ENTRADA ${this.tickets.filter((t) => t.got).length}/${TICKETS.length}!`, TPAL.gold, 24);
         g.fx.ring(tk.x, tk.y, TPAL.gold);
       }
+    }
+
     }
 
     const view0 = g.camX;
@@ -453,7 +463,7 @@ export class TejadosLevel {
     }
 
     // ¡llegada al cine!
-    if (p.x >= GOAL_X && p.onGround) {
+    if (g.players.some((q) => !q.dead && q.x >= GOAL_X && q.onGround)) {
       this.ko = true;
       this.hp = 0;
       g.clearBullets();

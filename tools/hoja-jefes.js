@@ -3,6 +3,8 @@ import { boil } from '../src/engine/ink.js';
 import { drawNubarrona, NPAL } from '../src/game/nubarrona_art.js';
 import { drawEspantajo, drawCrow, drawCob, drawPopcorn, strawTuft, EPAL } from '../src/game/espantajo_art.js';
 import { drawPolilla, drawNote, PPAL } from '../src/game/polilla_art.js';
+import { drawPabilo, BPAL } from '../src/game/pabilo_art.js';
+import { ChispaAnim } from '../src/game/chispa_anim.js';
 import { drawHollin, drawVeleta, drawMoth, drawTicket, drawFarol, TPAL } from '../src/game/tejados_art.js';
 
 const who = new URLSearchParams(location.search).get('who') || 'nubarrona';
@@ -20,6 +22,7 @@ paper();
 
 if (who === 'nubarrona') nubarrona();
 else if (who === 'polilla') polilla();
+else if (who === 'pabilo') pabilo();
 else if (who === 'tejados') tejados();
 else espantajo();
 document.title = 'listo';
@@ -103,6 +106,43 @@ function espantajo() {
 
   section('6 · PALETA', 60, 1520);
   swatches([['Guerrera', EPAL.jacket], ['Guerrera sombra', EPAL.jacketSh], ['Saco', EPAL.sack], ['Saco sombra', EPAL.sackSh], ['Paja', EPAL.straw], ['Paja sombra', EPAL.strawSh], ['Botón', EPAL.button], ['Latón', EPAL.brass], ['Cuervo', EPAL.crow]], 80, 1550);
+}
+
+function poseOf(st, secs = 0.6, ev) {
+  const a = new ChispaAnim();
+  const base = { onGround: true, vx: 0, vy: 0, duck: false, dashing: false, shooting: false, aim: [1, 0], flashing: false, meter: 0.6, dead: false, victory: false, wave: false };
+  let p;
+  for (let i = 0; i < secs * 60; i++) {
+    if (ev && i === Math.floor(secs * 60) - 6) a.fire(ev);
+    p = a.update(1 / 60, { ...base, ...st });
+  }
+  return p;
+}
+
+function pabilo() {
+  header('PABILO', 'Jugador 2 · el proyeccionista del Cine Farolillo', 'Velita de cera con llama por pelo, visera de celuloide, chaleco de punto y pajarita');
+  section('1 · MODELO', 60, 210);
+  at(420, 900, 6, () => drawPabilo(ctx, poseOf({}), { t: 0.2 }));
+  note(['Mismo esqueleto de poses que Chispa: se animan juntos', 'La llama crece con el medidor de luz', 'Gotas de cera que se escurren por el cuerpo', 'Visera verde translúcida de proyeccionista'], 80, 980);
+  section('2 · POSES', 900, 210);
+  const poses = [
+    ['Corre', { vx: 260 }, 0.5],
+    ['Salta', { onGround: false, vy: -500 }, 0.3],
+    ['Dispara', { shooting: true }, 0.4],
+    ['Agachado', { duck: true }, 0.4],
+    ['Dash', { dashing: true, vx: 640 }, 0.2],
+    ['Destello', { flashing: true }, 0.3],
+    ['Victoria', { victory: true }, 1.2],
+    ['Apagado', { dead: true }, 1.2],
+  ];
+  poses.forEach(([n, st, secs], i) => {
+    const x = 1010 + (i % 4) * 330;
+    const y = 640 + Math.floor(i / 4) * 520;
+    at(x, y, 3.4, () => drawPabilo(ctx, poseOf(st, secs), { t: 0.3 + i * 0.2 }));
+    text(n, x, y + 50, 22, INKC, 'center', 'bold');
+  });
+  section('3 · PALETA', 60, 1520);
+  swatches([['Cera', BPAL.wax], ['Cera sombra', BPAL.waxSh], ['Chaleco', BPAL.vest], ['Chaleco sombra', BPAL.vestSh], ['Rayas', BPAL.vestStripe], ['Pajarita', BPAL.bow], ['Llama', BPAL.flame], ['Llama sombra', BPAL.flameSh], ['Visera', BPAL.visorRim]], 80, 1550);
 }
 
 function polilla() {

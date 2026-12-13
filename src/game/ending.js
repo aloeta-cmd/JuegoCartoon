@@ -15,6 +15,7 @@ const CREDITS = [
   ['g', ''],
   ['t', 'REPARTO'],
   ['r', 'Chispa', 'la luciérnaga acomodadora'],
+  ['r', 'Pabilo', 'el proyeccionista'],
   ['r', 'Doña Nubarrona', 'la nube presumida'],
   ['r', 'Sargento Espantajo', 'y su cabo cuervo'],
   ['r', 'La Pandilla de las Chimeneas', 'hollines, veletas y polillas'],
@@ -50,6 +51,13 @@ export class Ending {
     this.chispa.drawScale = 1.1;
     this.chispa.victory = true;
     this.chispa.animOnly(0.01);
+    // Pabilo, el proyeccionista, sale a saludar con Chispa
+    this.pabilo = new Player({ audio: { sfx() {} }, fx: { puff() {} }, film: {}, shots: [] }, 1);
+    this.pabilo.x = W / 2 - 70;
+    this.pabilo.y = GROUND;
+    this.pabilo.drawScale = 1.0;
+    this.pabilo.wave = true;
+    this.pabilo.animOnly(0.01);
     this.total = CREDITS.reduce((a, c) => a + LINE_H[c[0]], 0);
     this.leaving = -1;
     app.audio.stop();
@@ -64,6 +72,7 @@ export class Ending {
     this.t += dt;
     this.stage.update(dt);
     this.chispa.animOnly(dt);
+    this.pabilo.animOnly(dt);
     if (this.t > 1.5 && (inp.ok() || inp.tap || inp.pressed('pause') || inp.pressed('back'))) {
       // primera pulsación: salta al «FIN»; la segunda vuelve al mapa
       if (this.t < this.finT()) {
@@ -177,7 +186,8 @@ export class Ending {
     // Madame Polilla hace una gran reverencia
     k = enter(1.6);
     drawPolilla(ctx, 690 + (1 - k) * 300, 350 + bow(2) * 24, 0.5, { t, mood: 'diva', arms: bow(2) > 0.3 ? 'clasp' : 'pose', torn: true, flap: 0.6, id: 9850 });
-    // Chispa en el centro
+    // Chispa en el centro, con Pabilo
+    this.pabilo.draw(ctx);
     this.chispa.draw(ctx);
   }
 }

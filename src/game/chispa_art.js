@@ -319,7 +319,7 @@ export function drawEye(ctx, x, y, w, h, kind = 'open', look, id, side, t, lidCo
   }
 }
 
-function drawBrows(ctx, kind, eyes, id) {
+export function drawBrows(ctx, kind, eyes, id) {
   // [y interior, y exterior] para cada ceja (interior = hacia la nariz)
   const presets = {
     neutral: [-17, -18.5],
@@ -335,7 +335,7 @@ function drawBrows(ctx, kind, eyes, id) {
   stroke(ctx, quad(11, yi, 15.5, yo - 2, 20, yo + 0.5, 6), 2.5, INK, id + 155, 0.75, 0.25);
 }
 
-function drawMouth(ctx, kind, id, t) {
+export function drawMouth(ctx, kind, id, t) {
   const mx = 12.5;
   const my = 11.5;
   const lip = (pts, w = 2.4) => stroke(ctx, pts, w, INK, id + 220, 0.65, 0.25);
@@ -674,7 +674,7 @@ function muzzleStar(ctx, x, y, r, a, id) {
 }
 
 // líneas de "smear" detrás de las botas cuando la pierna va rápida
-function legSmear(ctx, p, which) {
+export function legSmear(ctx, p, which) {
   const s = which === 'f' ? p.fSmear : p.bSmear;
   if (!s) return;
   const x = which === 'f' ? p.fLegX : p.bLegX;

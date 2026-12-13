@@ -15,6 +15,12 @@ const KEYMAP = {
   Backspace: 'back',
 };
 
+// Dos jugadores en un teclado: Chispa a la izquierda, Pabilo a la derecha
+export const KEYMAP2 = [
+  { KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down', KeyG: 'jump', KeyF: 'shoot', KeyH: 'dash', KeyR: 'flash', KeyQ: 'swap', KeyE: 'super' },
+  { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyK: 'jump', KeyJ: 'shoot', KeyL: 'dash', KeyI: 'flash', KeyU: 'swap', KeyO: 'super' },
+];
+
 // Botones de mando estándar
 const PADMAP = { 0: 'jump', 1: 'dash', 2: 'shoot', 3: 'flash', 4: 'super', 5: 'swap', 7: 'shoot', 6: 'flash', 9: 'pause', 8: 'back', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 
@@ -23,6 +29,11 @@ const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'shoot', 'dash', 'flash'
 export class Input {
   constructor() {
     this.kb = {};
+    this.codes = {};
+    this.codeLatch = {};
+    this.padsBy = [{}, {}];
+    this.views = [new PlayerView(), new PlayerView()];
+    this.coop = false;
     this.touch = {};
     this.pad = {};
     this.held = {};
@@ -40,6 +51,9 @@ export class Input {
     addEventListener('keydown', (e) => {
       const a = KEYMAP[e.code];
       this.gesture();
+      if (!e.repeat) this.codeLatch[e.code] = true;
+      this.codes[e.code] = true;
+      if (!a && this.coop && (KEYMAP2[0][e.code] || KEYMAP2[1][e.code])) e.preventDefault();
       if (!a) return;
       e.preventDefault();
       if (!e.repeat) this.latch[a] = true;
@@ -47,11 +61,13 @@ export class Input {
       this.lastDevice = 'kb';
     });
     addEventListener('keyup', (e) => {
+      this.codes[e.code] = false;
       const a = KEYMAP[e.code];
       if (a) this.kb[a] = false;
     });
     addEventListener('blur', () => {
       this.kb = {};
+      this.codes = {};
       this.touch = {};
     });
     addEventListener('pointerdown', () => this.gesture(), { capture: true });
@@ -158,8 +174,22 @@ export class Input {
     const p = {};
     let ax = 0;
     let ay = 0;
+    const by = [{}, {}];
+    let slot = 0;
     for (const gp of pads) {
       if (!gp) continue;
+      // cada mando conectado, en orden, es un jugador
+      const q = by[Math.min(slot++, 1)];
+      gp.buttons.forEach((b, i) => {
+        const a = PADMAP[i];
+        if (a && (b.pressed || b.value > 0.5)) q[a] = true;
+      });
+      const qx = gp.axes[0] || 0;
+      const qy = gp.axes[1] || 0;
+      if (qx < -0.4) q.left = true;
+      if (qx > 0.4) q.right = true;
+      if (qy < -0.5) q.up = true;
+      if (qy > 0.55) q.down = true;
       gp.buttons.forEach((b, i) => {
         const a = PADMAP[i];
         if (a && (b.pressed || b.value > 0.5)) p[a] = true;
@@ -179,6 +209,7 @@ export class Input {
       this.lastDevice = 'pad';
     }
     this.pad = p;
+    this.padsBy = by;
   }
 
   // una vez por tick de juego
@@ -197,6 +228,25 @@ export class Input {
     this.tapQueue = null;
     this.axisX = (this.held.right ? 1 : 0) - (this.held.left ? 1 : 0);
     this.axisY = (this.held.down ? 1 : 0) - (this.held.up ? 1 : 0);
+    // vistas por jugador para el modo a dos
+    for (let i = 0; i < 2; i++) {
+      const map = KEYMAP2[i];
+      const held = {};
+      const latch = {};
+      for (const code in map) {
+        if (this.codes[code]) held[map[code]] = true;
+        if (this.codeLatch[code]) latch[map[code]] = true;
+      }
+      for (const a in this.padsBy[i]) held[a] = true;
+      if (i === 0) for (const a in this.touch) if (this.touch[a]) held[a] = true;
+      this.views[i].set(held, latch);
+    }
+    this.codeLatch = {};
+  }
+
+  // la entrada de un jugador: en solitario, todo controla a Chispa
+  forPlayer(i) {
+    return this.coop ? this.views[i] : this;
   }
 
   down(a) {
@@ -208,5 +258,32 @@ export class Input {
   // confirmar en menús: salto, disparo o Enter
   ok() {
     return this.pressed('confirm') || this.pressed('jump') || this.pressed('shoot');
+  }
+}
+
+class PlayerView {
+  constructor() {
+    this.held = {};
+    this.prev = {};
+    this.now = {};
+    this.axisX = 0;
+    this.axisY = 0;
+  }
+
+  set(held, latch) {
+    this.prev = this.held;
+    this.held = held;
+    this.now = {};
+    for (const a of ACTIONS) this.now[a] = !!latch[a] || (!!held[a] && !this.prev[a]);
+    this.axisX = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+    this.axisY = (held.down ? 1 : 0) - (held.up ? 1 : 0);
+  }
+
+  down(a) {
+    return !!this.held[a];
+  }
+
+  pressed(a) {
+    return !!this.now[a];
   }
 }

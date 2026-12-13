@@ -23,6 +23,7 @@ const app = {
   film: new Film(W, H),
   cache: {},
   scene: null,
+  coop: localStorage.getItem('chispa.coop') === '1',
   scale: 1,
   startFight(id = 'nubarrona') {
     this.audio.init();

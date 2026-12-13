@@ -9,6 +9,7 @@ import { save } from './save.js';
 
 const ITEMS = [
   { label: 'Mapa de Villa Farolillo', go: 'map' },
+  { label: 'Jugadores', go: 'coop' },
   { label: 'Cómo se juega', go: 'help' },
   { label: 'Música', go: 'music' },
   { label: 'Pantalla completa', go: 'fs' },
@@ -79,6 +80,12 @@ export class Menu {
       }
       audio.sfx('select');
       if (it.go === 'map') this.app.goMap();
+      else if (it.go === 'coop') {
+        this.app.coop = !this.app.coop;
+        localStorage.setItem('chispa.coop', this.app.coop ? '1' : '0');
+        this.msg = this.app.coop ? '¡Pabilo se une! Él usa flechas + J/K/L o el 2.º mando' : 'Chispa actúa en solitario';
+        this.msgT = 2.4;
+      }
       else if (it.go === 'reset') {
         if (this.confirmReset) {
           save.reset();
@@ -138,7 +145,7 @@ export class Menu {
     } else if (this.mode === 'menu') {
       drawPanel(ctx, W / 2 + 60, 370, 470, 310, 6300);
       const audio = this.app.audio;
-      const labels = ITEMS.map((it) => (it.go === 'music' ? `Música: ${audio.musicOn ? 'sí' : 'no'}` : it.go === 'map' && save.clearedCount() ? `${it.label}  ★${save.totalStars()}` : it.label));
+      const labels = ITEMS.map((it) => (it.go === 'music' ? `Música: ${audio.musicOn ? 'sí' : 'no'}` : it.go === 'coop' ? (this.app.coop ? 'Jugadores: 2 (con Pabilo)' : 'Jugadores: 1') : it.go === 'map' && save.clearedCount() ? `${it.label}  ★${save.totalStars()}` : it.label));
       drawMenuList(ctx, labels, this.sel, W / 2 + 60, 250, 40, t, ITEMS.map((i) => i.soon));
       if (this.msgT > 0) {
         starburst(ctx, 820, 230, 70, 12, '#e3b23c', 6400, t);
@@ -153,7 +160,17 @@ export class Menu {
   drawHelp(ctx) {
     drawPanel(ctx, W / 2, 360, 820, 330, 6500);
     const touch = this.app.input.usingTouch;
-    const rows = touch
+    const coop = this.app.coop && !touch;
+    const rows = coop
+      ? [
+          ['Chispa (jugador 1)', 'WASD · G salta · F dispara · H dash'],
+          ['', 'R Destello · Q cambia · E Fogonazo · 1.er mando'],
+          ['Pabilo (jugador 2)', 'Flechas · K salta · J dispara · L dash'],
+          ['', 'I Destello · U cambia · O Fogonazo · 2.º mando'],
+          ['Relevo de luz', 'si uno se apaga, el otro lo reenciende'],
+          ['', 'quedándose un momento junto a su lucecita'],
+        ]
+      : touch
       ? [
           ['Moverse / apuntar', 'Palanca izquierda'],
           ['Saltar / Disparar', 'Botones Salto y Fuego'],

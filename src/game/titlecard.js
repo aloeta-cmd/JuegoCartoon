@@ -130,8 +130,9 @@ export class TitleCard {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#2a1d12';
     ctx.font = 'italic 19px Georgia, serif';
-    ctx.fillText('con nuestra luciérnaga acomodadora', tx, y0 + 252);
-    cardText(ctx, 'CHISPA', tx, y0 + 286, 32, '#f2b84b', INK, 'left', 9050);
+    const coop = this.app.coop;
+    ctx.fillText(coop ? 'con la luciérnaga acomodadora y el proyeccionista' : 'con nuestra luciérnaga acomodadora', tx, y0 + 252);
+    cardText(ctx, coop ? 'CHISPA Y PABILO' : 'CHISPA', tx, y0 + 286, 32, '#f2b84b', INK, 'left', 9050);
     ctx.fillStyle = '#2a1d12';
     ctx.font = 'italic 19px Georgia, serif';
     ctx.fillText('frente a', tx, y0 + 318);

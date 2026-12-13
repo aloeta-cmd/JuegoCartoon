@@ -26,7 +26,7 @@ export class Results {
   constructor(app, r) {
     this.app = app;
     this.r = r;
-    this.g = grade(r);
+    this.g = grade(r.coop ? { ...r, hits: Math.floor(r.hits / 2) } : r);
     this.t = 0;
     this.sel = 0;
     this.newBest = save.record(r.boss.id, this.g, r.time);

@@ -2,6 +2,7 @@
 import { jit, INK } from '../engine/ink.js';
 import { ChispaAnim } from './chispa_anim.js';
 import { drawChispa, drawGhost } from './chispa_art.js';
+import { drawPabilo } from './pabilo_art.js';
 import { W, GROUND, COL, clamp } from './consts.js';
 
 export const WEAPONS = [
@@ -21,9 +22,12 @@ export const METER_MAX = 5;
 export const ART_SCALE = 0.88;
 
 export class Player {
-  constructor(game) {
+  constructor(game, slot = 0) {
     this.game = game;
-    this.x = 250;
+    this.slot = slot;
+    this.name = slot === 1 ? 'Pabilo' : 'Chispa';
+    this.revive = 0;
+    this.x = slot === 1 ? 180 : 250;
     this.y = GROUND;
     this.vx = 0;
     this.vy = 0;
@@ -344,7 +348,7 @@ export class Player {
     if (this.hp <= 0) {
       this.dead = true;
       this.vy = -520;
-      this.game.onPlayerDead();
+      this.game.onPlayerDead(this);
     }
   }
 
@@ -385,7 +389,7 @@ export class Player {
       ctx.save();
       ctx.translate(g.x - this.x, g.y - this.y);
       ctx.scale(g.face * S, S);
-      drawGhost(ctx, g.pose, '#f2b84b', 0.28 * (g.life / 0.18));
+      drawGhost(ctx, g.pose, this.slot === 1 ? '#ffcc4d' : '#f2b84b', 0.28 * (g.life / 0.18));
       ctx.restore();
     }
     if (this.dashT > 0) {
@@ -404,7 +408,8 @@ export class Player {
     if (!blinkHide) {
       ctx.save();
       ctx.scale(this.face * S, S);
-      drawChispa(ctx, pose, { t: this.t, id: 1 });
+      if (this.slot === 1) drawPabilo(ctx, pose, { t: this.t, id: 1 });
+      else drawChispa(ctx, pose, { t: this.t, id: 1 });
       ctx.restore();
     }
 

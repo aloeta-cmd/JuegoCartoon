@@ -102,8 +102,7 @@ export class Polilla {
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
     this.updateHazards(dt);
     if (this.ko) return this.updateKo(dt);
-    if (this.contact) {
-      const p = this.game.player;
+    if (this.contact) for (const p of this.game.players) {
       const [cx, cy] = p.center();
       if (!p.dead && this.targets().some((c) => Math.hypot(c[0] - cx, c[1] - cy) < c[2] + 14) && (p.flashT > 0 || p.iframes <= 0)) {
         const absorbed = p.touch({ kind: 'polilla' });
@@ -342,10 +341,11 @@ export class Polilla {
         continue;
       }
       h.live -= dt;
-      if (h.live > 0 && !p.dead && !h.hit) {
+      for (const p of g.players) {
+        if (!(h.live > 0) || p.dead || (h.hitBy || []).includes(p)) continue;
         const b = p.box;
         if (b.y < h.y + 12 && b.y + b.h > h.y - 12 && b.x < this.x - 40) {
-          h.hit = true;
+          (h.hitBy = h.hitBy || []).push(p);
           if (p.flashT > 0 || p.iframes <= 0) p.touch({ kind: 'beam' });
         }
       }
@@ -484,18 +484,25 @@ export class Polilla {
     const g = this.game;
     const L = this.lights;
     if (L > 0.02) {
-      const [cx, cy] = g.player.center();
-      const r = 150 + g.player.flashGlow * 120 + Math.sin(this.t * 7) * 4;
-      const grad = ctx.createRadialGradient(cx, cy, r * 0.35, cx, cy, r);
-      grad.addColorStop(0, 'rgba(8,4,16,0)');
-      grad.addColorStop(1, `rgba(8,4,16,${L})`);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = `rgba(8,4,16,${L})`;
-      ctx.beginPath();
-      ctx.rect(0, 0, W, H);
-      ctx.arc(cx, cy, r, 0, Math.PI * 2, true);
-      ctx.fill();
+      // oscuridad en un lienzo aparte, con un agujero de luz por cada jugador
+      const dc = this.darkCanvas || (this.darkCanvas = document.createElement('canvas'));
+      dc.width = W;
+      dc.height = H;
+      const d = dc.getContext('2d');
+      d.fillStyle = `rgba(8,4,16,${L})`;
+      d.fillRect(0, 0, W, H);
+      d.globalCompositeOperation = 'destination-out';
+      for (const p of g.players) {
+        if (p.dead) continue;
+        const [cx, cy] = p.center();
+        const r = 150 + p.flashGlow * 120 + Math.sin(this.t * 7) * 4;
+        const grad = d.createRadialGradient(cx, cy, r * 0.35, cx, cy, r);
+        grad.addColorStop(0, 'rgba(0,0,0,1)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        d.fillStyle = grad;
+        d.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+      ctx.drawImage(dc, 0, 0);
       // lo que brilla se ve en la oscuridad: proyectiles, ojos y ocelos
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
