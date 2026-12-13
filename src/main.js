@@ -7,6 +7,9 @@ import { W, H, DT } from './game/consts.js';
 import { Menu } from './game/menu.js';
 import { Fight } from './game/fight.js';
 import { Results } from './game/results.js';
+import { TownMap } from './game/map.js';
+import { TitleCard } from './game/titlecard.js';
+import { save } from './game/save.js';
 import { cardText } from './engine/ink.js';
 import { setupPwa } from './pwa.js';
 
@@ -27,6 +30,16 @@ const app = {
   },
   goMenu() {
     this.scene = new Menu(this);
+  },
+  goMap() {
+    this.audio.init();
+    this.scene = new TownMap(this);
+  },
+  showTitleCard(id) {
+    this.audio.init();
+    this.maybeFullscreen();
+    save.attempt(id);
+    this.scene = new TitleCard(this, id);
   },
   showResults(r) {
     this.scene = new Results(this, r);

@@ -5,15 +5,14 @@ import { makeCanvas, wash, paperTexture, paintedPoly, brushLine } from './paint.
 import { W, H, COL } from './consts.js';
 import { drawPanel, drawMenuList, tapList } from './ui.js';
 import { Player } from './player.js';
+import { save } from './save.js';
 
 const ITEMS = [
-  { label: 'Función 1: Doña Nubarrona', go: 'fight', id: 'nubarrona' },
-  { label: 'Función 2: Sargento Espantajo', go: 'fight', id: 'espantajo' },
-  { label: 'Función 3: Madame Polilla', soon: true },
-  { label: 'Los Tejados (correr y disparar)', soon: true },
+  { label: 'Mapa de Villa Farolillo', go: 'map' },
   { label: 'Cómo se juega', go: 'help' },
   { label: 'Música', go: 'music' },
   { label: 'Pantalla completa', go: 'fs' },
+  { label: 'Borrar progreso', go: 'reset' },
 ];
 
 export class Menu {
@@ -59,6 +58,7 @@ export class Menu {
       }
       return;
     }
+    if (inp.pressed('up') || inp.pressed('down')) this.confirmReset = false;
     if (inp.pressed('up')) {
       this.sel = (this.sel + ITEMS.length - 1) % ITEMS.length;
       audio.sfx('tick');
@@ -78,7 +78,19 @@ export class Menu {
         return;
       }
       audio.sfx('select');
-      if (it.go === 'fight') this.app.startFight(it.id);
+      if (it.go === 'map') this.app.goMap();
+      else if (it.go === 'reset') {
+        if (this.confirmReset) {
+          save.reset();
+          this.confirmReset = false;
+          this.msg = 'Progreso borrado. ¡Función nueva!';
+        } else {
+          this.confirmReset = true;
+          this.msg = '¿Seguro? Pulsa otra vez para borrar.';
+        }
+        this.msgT = 2;
+        return;
+      }
       else if (it.go === 'help') this.mode = 'help';
       else if (it.go === 'music') audio.musicOn = !audio.musicOn;
       else if (it.go === 'fs') this.app.toggleFullscreen();
@@ -126,11 +138,11 @@ export class Menu {
     } else if (this.mode === 'menu') {
       drawPanel(ctx, W / 2 + 60, 370, 470, 310, 6300);
       const audio = this.app.audio;
-      const labels = ITEMS.map((it) => (it.go === 'music' ? `Música: ${audio.musicOn ? 'sí' : 'no'}` : it.label));
+      const labels = ITEMS.map((it) => (it.go === 'music' ? `Música: ${audio.musicOn ? 'sí' : 'no'}` : it.go === 'map' && save.clearedCount() ? `${it.label}  ★${save.totalStars()}` : it.label));
       drawMenuList(ctx, labels, this.sel, W / 2 + 60, 250, 40, t, ITEMS.map((i) => i.soon));
       if (this.msgT > 0) {
         starburst(ctx, 820, 230, 70, 12, '#e3b23c', 6400, t);
-        cardText(ctx, '¡Pronto!', 820, 230, 22, '#c8442e', INK, 'center', 6410);
+        cardText(ctx, '¡Ojo!', 820, 230, 22, '#c8442e', INK, 'center', 6410);
         cardText(ctx, this.msg, W / 2 + 60, 512, 18, '#fff6c8', INK, 'center', 6420);
       }
     } else if (this.mode === 'help') {

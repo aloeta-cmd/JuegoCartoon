@@ -150,7 +150,7 @@ export class Fight {
   }
 
   updatePause(inp) {
-    const opts = ['Continuar', 'Reintentar', this.audio.musicOn ? 'Música: sí' : 'Música: no', 'Salir al menú'];
+    const opts = ['Continuar', 'Reintentar', this.audio.musicOn ? 'Música: sí' : 'Música: no', 'Salir al mapa'];
     if (inp.pressed('up')) this.menuSel = (this.menuSel + opts.length - 1) % opts.length;
     if (inp.pressed('down')) this.menuSel = (this.menuSel + 1) % opts.length;
     if (inp.pressed('up') || inp.pressed('down')) this.audio.sfx('tick');
@@ -162,7 +162,7 @@ export class Fight {
       if (this.menuSel === 0) this.paused = false;
       else if (this.menuSel === 1) this.reset();
       else if (this.menuSel === 2) this.audio.musicOn = !this.audio.musicOn;
-      else this.app.goMenu();
+      else this.app.goMap();
     }
   }
 
@@ -178,7 +178,7 @@ export class Fight {
     if (inp.ok() || tapped >= 0) {
       this.audio.sfx('select');
       if (this.menuSel === 0) this.reset();
-      else this.app.goMenu();
+      else this.app.goMap();
     }
   }
 
@@ -519,7 +519,7 @@ export class Fight {
     ctx.fillRect(0, 0, W, H);
     drawPanel(ctx, W / 2, H / 2, 380, 300, 4700);
     cardText(ctx, 'INTERMEDIO', W / 2, H / 2 - 105, 38, '#e3b23c', INK, 'center', 4710);
-    const opts = ['Continuar', 'Reintentar', this.audio.musicOn ? 'Música: sí' : 'Música: no', 'Salir al menú'];
+    const opts = ['Continuar', 'Reintentar', this.audio.musicOn ? 'Música: sí' : 'Música: no', 'Salir al mapa'];
     drawMenuList(ctx, opts, this.menuSel, W / 2, H / 2 - 40, 46, this.t);
   }
 
@@ -535,6 +535,6 @@ export class Fight {
     const pct = Math.round(this.boss.progress * 100);
     ctx.font = 'bold 18px Georgia, serif';
     ctx.fillText(`${this.def.progressLabel}: ${pct}%`, W / 2, H / 2 - 30);
-    drawMenuList(ctx, ['Reintentar', 'Volver al menú'], this.menuSel, W / 2, H / 2 + 45, 48, this.t);
+    drawMenuList(ctx, ['Reintentar', 'Volver al mapa'], this.menuSel, W / 2, H / 2 + 45, 48, this.t);
   }
 }

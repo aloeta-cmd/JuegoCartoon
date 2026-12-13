@@ -30,10 +30,13 @@ En móvil aparecen controles táctiles (horizontal, pantalla completa).
 
 **Destello**: pulsa justo antes de que te toque un proyectil (¡también los rayos!) para absorberlo; tu cola lo devuelve como rayo al jefe y carga el medidor de luz. Con 5 cargas, lanza el **Fogonazo**.
 
-## Estado (v0.3.0)
+## Estado (v0.4.0)
 
 - **Chispa rediseñado**: luciérnaga acomodadora de cine dibujada por partes (tinta de grosor variable, sombreado plano de 2 tonos, brillos) con animador propio: respiración, carrera con smears, anticipación y follow-through, Destello, Fogonazo, victoria y derrota. Hoja de modelo en `docs/hoja-modelo-chispa.png` (se regenera abriendo `tools/hoja-modelo.html` con `npm run dev`).
 - Función 1: **Doña Nubarrona** (3 fases), redibujada al nivel de la hoja de modelo (`docs/hoja-modelo-nubarrona.png`).
 - Función 2: **Sargento Espantajo** en el Maizal (3 fases: mazorcas y haces de paja; escuadrón de cuervos cadetes; molinillo saltarín con ondas de tierra). Hoja en `docs/hoja-modelo-espantajo.png`.
 - Las hojas de los jefes se regeneran con `tools/hoja-jefes.html?who=nubarrona|espantajo`.
-- Próximamente: mapa de Villa Farolillo, Madame Polilla y el nivel «Los Tejados».
+- **Mapa de Villa Farolillo**: plano ilustrado a la acuarela; Chispa camina por el sendero entre la Plaza del Reloj, la Granja, Los Tejados y el Cine. Banderines, estrellas y mejor tiempo por función.
+- **Guardado** en el navegador (`chispa.save.v1`): funciones vistas, mejor crítica y mejor tiempo; «Borrar progreso» en el menú.
+- **Tarjetas de título**: programa de mano art déco que se abre en iris antes de cada función.
+- Próximamente: Madame Polilla y el nivel «Los Tejados».

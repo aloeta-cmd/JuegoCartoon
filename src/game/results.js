@@ -2,6 +2,7 @@
 import { cardText, inkPoly, starburst, inkBlob, INK } from '../engine/ink.js';
 import { W, H } from './consts.js';
 import { drawMenuList, wrapText, tapList } from './ui.js';
+import { save } from './save.js';
 
 export function grade(r) {
   const timeP = r.time <= 110 ? 3 : r.time <= 150 ? 2 : r.time <= 200 ? 1 : 0;
@@ -21,10 +22,7 @@ export class Results {
     this.g = grade(r);
     this.t = 0;
     this.sel = 0;
-    this.key = 'chispa.best.' + (r.boss.id || 'nubarrona');
-    const best = Number(localStorage.getItem(this.key) || -1);
-    this.newBest = this.g.total > best;
-    if (this.newBest) localStorage.setItem(this.key, String(this.g.total));
+    this.newBest = save.record(r.boss.id, this.g, r.time);
     app.audio.play('title');
     document.body.classList.remove('playing');
   }
@@ -42,7 +40,7 @@ export class Results {
     if (inp.ok() || tapped >= 0) {
       this.app.audio.sfx('select');
       if (this.sel === 0) this.app.startFight(this.r.boss.id);
-      else this.app.goMenu();
+      else this.app.goMap();
     }
   }
 
@@ -63,7 +61,7 @@ export class Results {
     this.drawPaper(ctx);
     ctx.restore();
     if (t > 1.2) {
-      drawMenuList(ctx, ['Otra función', 'Volver al menú'], this.sel, W / 2 + 250, 468, 38, t);
+      drawMenuList(ctx, ['Otra función', 'Volver al mapa'], this.sel, W / 2 + 250, 468, 38, t);
     }
   }
 
