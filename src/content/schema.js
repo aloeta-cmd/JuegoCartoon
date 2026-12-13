@@ -99,3 +99,29 @@ export function checkAll(list) {
   for (const d of list) for (const n of d.needs || []) if (!ids.has(n)) errs.push(`${d.id}.needs: no existe la función «${n}»`);
   return errs;
 }
+
+const ascending = S.tuple(S.num({ min: 0 }), S.num({ min: 0 }), S.num({ min: 0 }));
+export const RUSH_SCHEMA = S.obj({
+  order: S.arr(S.str(), { minItems: 2 }),
+  refill: S.int({ min: 0, max: 3 }),
+  time: ascending,
+  hits: ascending,
+  flashes: ascending,
+  ranks: S.arr(S.tuple(S.str(), S.int({ min: 0, max: 9 })), { minItems: 2 }),
+});
+
+// la Función Doble sólo puede incluir jefes que existan
+export function checkRush(r, list) {
+  const errs = validate(r, RUSH_SCHEMA, 'rush');
+  if (errs.length) return errs;
+  for (const id of r.order) {
+    const c = list.find((x) => x.id === id);
+    if (!c) errs.push(`rush.order: no existe la función «${id}»`);
+    else if (c.kind !== 'boss') errs.push(`rush.order: «${id}» no es un jefe`);
+  }
+  if (!(r.time[0] < r.time[1] && r.time[1] < r.time[2])) errs.push('rush.time: de menor a mayor');
+  if (!(r.hits[0] < r.hits[1] && r.hits[1] < r.hits[2])) errs.push('rush.hits: de menor a mayor');
+  if (!(r.flashes[0] > r.flashes[1] && r.flashes[1] > r.flashes[2])) errs.push('rush.flashes: de mayor a menor');
+  if (r.ranks.at(-1)[1] !== 0) errs.push('rush.ranks: el último rango debe empezar en 0');
+  return errs;
+}

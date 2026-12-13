@@ -18,22 +18,26 @@ Añade `?debug` a la URL para exponer el estado en `window.__chispa`.
 
 ## Controles
 
-| Acción | Teclado | Mando |
-| --- | --- | --- |
-| Moverse / apuntar | Flechas o WASD | Stick / cruceta |
-| Saltar | Z o Espacio | A |
-| Disparar (mantener) | X o J | X / RT |
-| Dash | C o Mayús | B |
-| Destello | V o K | Y / LT |
-| Cambiar disparo | Q o Tab | RB |
-| Fogonazo | E o L | LB |
-| Pausa | Esc o P | Start |
+| Acción              | Teclado        | Mando           |
+| ------------------- | -------------- | --------------- |
+| Moverse / apuntar   | Flechas o WASD | Stick / cruceta |
+| Saltar              | Z o Espacio    | A               |
+| Disparar (mantener) | X o J          | X / RT          |
+| Dash                | C o Mayús      | B               |
+| Destello            | V o K          | Y / LT          |
+| Cambiar disparo     | Q o Tab        | RB              |
+| Fogonazo            | E o L          | LB              |
+| Pausa               | Esc o P        | Start           |
 
 En móvil aparecen controles táctiles (horizontal, pantalla completa).
 
 **Destello**: pulsa justo antes de que te toque un proyectil (¡también los rayos!) para absorberlo; tu cola lo devuelve como rayo al jefe y carga el medidor de luz. Con 5 cargas, lanza el **Fogonazo**.
 
-## Estado (v0.10.0)
+## Versión 1.0
+
+Cuatro funciones en el mapa de Villa Farolillo (tres jefes con 3 fases y un nivel de correr y disparar), un gran final con créditos, modo a dúo con Pabilo y, tras el final, la **Función Doble**: los tres jefes seguidos contra el reloj, con rango S/A/B/C. La **Galería** reúne las hojas de modelo del Estudio Farolillo, que se desbloquean jugando. El juego está en español e inglés, se puede instalar como app y funciona sin conexión.
+
+## Estado (v1.0.0)
 
 - **Chispa rediseñado**: luciérnaga acomodadora de cine dibujada por partes (tinta de grosor variable, sombreado plano de 2 tonos, brillos) con animador propio: respiración, carrera con smears, anticipación y follow-through, Destello, Fogonazo, victoria y derrota. Hoja de modelo en `docs/hoja-modelo-chispa.png` (se regenera abriendo `tools/hoja-modelo.html` con `npm run dev`).
 - Función 1: **Doña Nubarrona** (3 fases), redibujada al nivel de la hoja de modelo (`docs/hoja-modelo-nubarrona.png`).
@@ -49,6 +53,7 @@ En móvil aparecen controles táctiles (horizontal, pantalla completa).
 - **Pabilo** (2.º jugador local, «Jugadores: 2» en el menú): el proyeccionista del cine, una velita con llama por pelo. Teclado compartido (Chispa: WASD + G/F/H/R/Q/E · Pabilo: flechas + K/J/L/I/U/O) o un mando por jugador. **Relevo de luz**: si uno se apaga, el otro lo reenciende quedándose junto a su lucecita. Hoja en `docs/hoja-modelo-pabilo.png`.
 - **Opciones y accesibilidad**: modo Matiné (fácil: 5 bombillas, Destello más amplio y más daño), efectos suaves (sin sacudidas, destellos fuertes ni parpadeo), proyectiles resaltados, disparo automático, volumen de música y efectos, y calidad (automática, alta o baja).
 - **Rendimiento en móvil**: resolución interna de 1280 px en táctil, que baja sola a 960 px si el ritmo cae de forma sostenida.
-- **Premium** (v0.10.0): iris de época entre todas las pantallas, rótulos art déco, anticipación, estelas e *impact frames* en los ataques, mezcla de audio con buses y *ducking*, arreglos musicales distintos en cada fase, y el juego completo en inglés (Opciones → Idioma).
+- **Función Doble y Galería** (v1.0.0): boss rush con cronómetro, parciales y rango (récord guardado), y 7 láminas desbloqueables, incluido el Cartel del reparto por conseguir el rango S (`docs/cartel-reparto.png`).
+- **Premium** (v0.10.0): iris de época entre todas las pantallas, rótulos art déco, anticipación, estelas e _impact frames_ en los ataques, mezcla de audio con buses y _ducking_, arreglos musicales distintos en cada fase, y el juego completo en inglés (Opciones → Idioma).
 - **Escalable** (v0.9.0): jefes, fases, ataques y niveles como datos con esquema validado (`src/content/`), base común de jefes y motor de patrones, carga diferida de cada función, pruebas con Vitest y humo E2E, y CI en cada PR. Ver [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) («cómo añadir un jefe») y [CHANGELOG.md](CHANGELOG.md).
 - **PWA**: funciona sin conexión tras la primera visita y, si el navegador lo permite, el menú ofrece «Instalar el juego».

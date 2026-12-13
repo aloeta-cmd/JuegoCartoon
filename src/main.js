@@ -12,6 +12,9 @@ import { TitleCard } from './game/titlecard.js';
 import { save } from './game/save.js';
 import { Loading } from './game/loading.js';
 import { SceneDirector } from './game/iris.js';
+import { Rush } from './game/rush.js';
+import { RushCard, RushResults } from './game/rush_scenes.js';
+import { Gallery } from './game/gallery.js';
 import { loadShow, isLoaded, hasShow } from './game/registry.js';
 import { settings } from './game/settings.js';
 import { cardText } from './engine/ink.js';
@@ -48,11 +51,33 @@ const app = {
       );
   },
   goMenu() {
+    this.rush = null;
     this.scene = new Menu(this);
   },
   goMap() {
+    this.rush = null;
     this.audio.init();
     this.scene = new TownMap(this);
+  },
+  // Función Doble: jefes seguidos con cronómetro
+  rush: null,
+  startRush() {
+    this.audio.init();
+    this.maybeFullscreen();
+    this.rush = new Rush(undefined, !!this.coop);
+    this.scene = new RushCard(this);
+  },
+  // el combate de un acto ha terminado (r: resultados del acto)
+  rushActDone(r) {
+    this.rush.finishAct(r);
+    if (this.rush.done) {
+      const rush = this.rush;
+      this.rush = null;
+      this.scene = new RushResults(this, rush);
+    } else this.scene = new RushCard(this);
+  },
+  showGallery() {
+    this.scene = new Gallery(this);
   },
   showEnding() {
     this.scene = new Loading(

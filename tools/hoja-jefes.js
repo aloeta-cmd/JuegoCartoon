@@ -5,6 +5,7 @@ import { drawEspantajo, drawCrow, drawCob, drawPopcorn, strawTuft, EPAL } from '
 import { drawPolilla, drawNote, PPAL } from '../src/game/polilla_art.js';
 import { drawPabilo, BPAL } from '../src/game/pabilo_art.js';
 import { ChispaAnim } from '../src/game/chispa_anim.js';
+import { drawChispa } from '../src/game/chispa_art.js';
 import { drawHollin, drawVeleta, drawMoth, drawTicket, drawFarol, TPAL } from '../src/game/tejados_art.js';
 
 const who = new URLSearchParams(location.search).get('who') || 'nubarrona';
@@ -24,6 +25,7 @@ if (who === 'nubarrona') nubarrona();
 else if (who === 'polilla') polilla();
 else if (who === 'pabilo') pabilo();
 else if (who === 'tejados') tejados();
+else if (who === 'reparto') reparto();
 else espantajo();
 document.title = 'listo';
 
@@ -301,6 +303,94 @@ function tejados() {
 }
 
 // ---------------------------------------------------------------------------
+// Cartel del reparto (extra de la galería: rango S en la Función Doble)
+function reparto() {
+  // fondo art déco: abanico de rayos sobre ciruela
+  const g = ctx.createRadialGradient(W / 2, H * 0.62, 100, W / 2, H * 0.62, 1500);
+  g.addColorStop(0, '#5a3a62');
+  g.addColorStop(1, '#1f1426');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(W / 2, H * 0.62);
+  for (let i = 0; i < 36; i++) {
+    ctx.rotate((Math.PI * 2) / 36);
+    ctx.fillStyle = i % 2 ? 'rgba(242,213,138,0.07)' : 'rgba(242,213,138,0.02)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(2000, -90);
+    ctx.lineTo(2000, 90);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  // marco escalonado dorado
+  ctx.strokeStyle = '#e3b23c';
+  for (const [m, lw] of [
+    [36, 8],
+    [62, 3],
+  ]) {
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    const s = 40;
+    const pts = [
+      [m + s, m],
+      [W - m - s, m],
+      [W - m - s, m + s],
+      [W - m, m + s],
+      [W - m, H - m - s],
+      [W - m - s, H - m - s],
+      [W - m - s, H - m],
+      [m + s, H - m],
+      [m + s, H - m - s],
+      [m, H - m - s],
+      [m, m + s],
+      [m + s, m + s],
+    ];
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.stroke();
+  }
+  // reparto: fondo
+  at(W / 2, 760, 1.35, () => drawPolilla(ctx, 0, 0, 1, { t: 0.4, mood: 'diva', arms: 'pose', id: 500 }));
+  at(560, 640, 1.25, () => drawNubarrona(ctx, 0, 0, 1, { t: 0.3, mood: 'smug', hat: true, look: [0.5, 0.3], id: 600 }));
+  at(1900, 1380, 1.25, () => {
+    ctx.scale(-1, 1);
+    drawEspantajo(ctx, 0, 0, 1, { t: 0.2, pose: 'salute', mood: 'smug', crow: true, look: [0.5, 0], id: 700 });
+  });
+  at(420, 1240, 2.4, () => drawHollin(ctx, 0, 0, 1, { t: 0.5, mood: 'mad', look: [1, 0], id: 800 }));
+  at(330, 1000, 2.2, () => drawMoth(ctx, 0, 0, 1, { t: 0.2, id: 850 }));
+  at(2080, 560, 2.2, () => drawMoth(ctx, 0, 0, 1, { t: 0.7, flip: -1, id: 860 }));
+  // protagonistas delante
+  at(1020, 1500, 3.2, () => drawChispa(ctx, poseOf({ wave: true, victory: true }, 1.2), { t: 0.3 }));
+  at(1380, 1500, 3.2, () => {
+    ctx.scale(-1, 1);
+    drawPabilo(ctx, poseOf({ victory: true }, 1.2), { t: 0.5 });
+  });
+  // rótulos
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  const title = (t, y, size, fill) => {
+    ctx.font = `bold ${size}px Georgia, serif`;
+    ctx.lineWidth = size * 0.14;
+    ctx.strokeStyle = '#1b130c';
+    ctx.strokeText(t, W / 2, y);
+    ctx.fillStyle = fill;
+    ctx.fillText(t, W / 2, y);
+  };
+  title('¡CHISPA!', 250, 210, '#e3b23c');
+  title('LA FUNCIÓN DE MEDIANOCHE', 340, 64, '#f3e6c4');
+  ctx.fillStyle = '#c8442e';
+  ctx.fillRect(W / 2 - 430, 1560, 860, 76);
+  ctx.strokeStyle = '#e3b23c';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(W / 2 - 430, 1560, 860, 76);
+  title('FUNCIÓN DOBLE · RANGO S', 1616, 46, '#fff6c8');
+  ctx.font = 'italic 26px Georgia, serif';
+  ctx.fillStyle = '#e9d9b0';
+  ctx.fillText('El Cine Farolillo presenta a todo su reparto · Diseño original', W / 2, 400);
+}
+
 function paper() {
   ctx.fillStyle = '#f2e7cc';
   ctx.fillRect(0, 0, W, H);

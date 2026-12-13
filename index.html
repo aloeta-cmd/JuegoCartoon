@@ -1,43 +1,49 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <meta name="theme-color" content="#1b130c" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-  <meta name="description" content="¡Chispa! La Función de Medianoche — un run and gun de dibujos animados de los años 30." />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
-  <title>¡Chispa! La Función de Medianoche</title>
-  <link rel="stylesheet" href="/src/style.css" />
-</head>
-<body>
-  <div id="stage">
-    <canvas id="game" aria-label="Juego"></canvas>
-  </div>
-
-  <div id="touch" aria-hidden="true">
-    <div id="stick"><div id="stick-knob"></div></div>
-    <div id="tbtns">
-      <button data-k="swap" class="tb small">⇄</button>
-      <button data-k="super" class="tb small">★</button>
-      <button data-k="flash" class="tb">Destello</button>
-      <button data-k="dash" class="tb">Dash</button>
-      <button data-k="shoot" class="tb big">Fuego</button>
-      <button data-k="jump" class="tb big">Salto</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1b130c" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="description" content="¡Chispa! La Función de Medianoche — un run and gun de dibujos animados de los años 30." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="¡Chispa! La Función de Medianoche" />
+    <meta property="og:description" content="Run and gun de dibujos animados de los años 30: tres jefes, un nivel por los tejados, modo a dúo y Función Doble contra el reloj." />
+    <meta property="og:image" content="https://aloeta-cmd.github.io/JuegoCartoon/gallery/reparto.webp" />
+    <meta property="og:url" content="https://aloeta-cmd.github.io/JuegoCartoon/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>¡Chispa! La Función de Medianoche</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="game" aria-label="Juego"></canvas>
     </div>
-    <button id="tpause" data-k="pause" class="tb small">❚❚</button>
-  </div>
 
-  <div id="update" hidden>
-    <span>Nueva versión disponible</span>
-    <button id="update-btn">Actualizar</button>
-  </div>
+    <div id="touch" aria-hidden="true">
+      <div id="stick"><div id="stick-knob"></div></div>
+      <div id="tbtns">
+        <button data-k="swap" class="tb small">⇄</button>
+        <button data-k="super" class="tb small">★</button>
+        <button data-k="flash" class="tb">Destello</button>
+        <button data-k="dash" class="tb">Dash</button>
+        <button data-k="shoot" class="tb big">Fuego</button>
+        <button data-k="jump" class="tb big">Salto</button>
+      </div>
+      <button id="tpause" data-k="pause" class="tb small">❚❚</button>
+    </div>
 
-  <div id="ver"></div>
-  <script type="module" src="/src/main.js"></script>
-</body>
+    <div id="update" hidden>
+      <span>Nueva versión disponible</span>
+      <button id="update-btn">Actualizar</button>
+    </div>
+
+    <div id="ver"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

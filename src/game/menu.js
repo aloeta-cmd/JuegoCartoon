@@ -7,6 +7,7 @@ import { drawPanel, drawMenuList, tapList } from './ui.js';
 import { Player } from './player.js';
 import { save } from './save.js';
 import { settings } from './settings.js';
+import { rushUnlocked } from './unlocks.js';
 import { decoTitle } from './deco.js';
 import { tr } from '../i18n/index.js';
 
@@ -34,8 +35,10 @@ export const OPT_HINT = {
 
 export const ITEMS = [
   { label: 'Mapa de Villa Farolillo', go: 'map' },
+  { label: 'Función Doble', go: 'rush' },
   { label: 'Jugadores', go: 'coop' },
   { label: 'Opciones', go: 'options' },
+  { label: 'Galería', go: 'gallery' },
   { label: 'Cómo se juega', go: 'help' },
   { label: 'Pantalla completa', go: 'fs' },
   { label: 'Borrar progreso', go: 'reset' },
@@ -100,7 +103,7 @@ export class Menu {
       this.sel = (this.sel + 1) % ITEMS.length;
       audio.sfx('tick');
     }
-    const tapped = tapList(inp.tap, ITEMS.length, W / 2 + 60, 246, 38);
+    const tapped = tapList(inp.tap, ITEMS.length, W / 2 + 60, 256, 32);
     if (tapped >= 0) this.sel = tapped;
     if (inp.ok() || tapped >= 0) {
       const it = ITEMS[this.sel];
@@ -112,6 +115,15 @@ export class Menu {
       }
       audio.sfx('select');
       if (it.go === 'map') this.app.goMap();
+      else if (it.go === 'rush') {
+        if (rushUnlocked()) this.app.startRush();
+        else {
+          this.msg = tr('Supera el gran final para estrenar la Función Doble');
+          this.msgT = 2.2;
+          audio.sfx('warn');
+          return;
+        }
+      } else if (it.go === 'gallery') this.app.showGallery();
       else if (it.go === 'options') {
         this.mode = 'options';
         this.osel = 0;
@@ -179,7 +191,7 @@ export class Menu {
       if (Math.floor(t * 2) % 2 === 0) cardText(ctx, this.app.input.usingTouch ? tr('Toca para empezar') : tr('Pulsa Intro, Z o un botón'), W / 2, 340, 28, '#fff6c8', INK, 'center', 6200);
       cardText(ctx, tr('— Un cortometraje animado en tres funciones —'), W / 2, 400, 16, '#e9d9b0', INK, 'center', 6210);
     } else if (this.mode === 'menu') {
-      drawPanel(ctx, W / 2 + 60, 370, 470, 310, 6300);
+      drawPanel(ctx, W / 2 + 60, 372, 470, 316, 6300);
       const audio = this.app.audio;
       const ITEMS = menuItems(this.app);
       const labels = ITEMS.map((it) =>
@@ -189,17 +201,21 @@ export class Menu {
             ? this.app.coop
               ? tr('Jugadores: 2 (con Pabilo)')
               : tr('Jugadores: 1')
-            : it.go === 'map' && save.clearedCount()
-              ? `${tr(it.label)}  ★${save.totalStars()}`
-              : tr(it.label)
+            : it.go === 'rush'
+              ? rushUnlocked()
+                ? `${tr(it.label)}${save.rush ? '  · ' + save.rush.rank : ''}`
+                : `${tr(it.label)}  🔒`
+              : it.go === 'map' && save.clearedCount()
+                ? `${tr(it.label)}  ★${save.totalStars()}`
+                : tr(it.label)
       );
       drawMenuList(
         ctx,
         labels,
         this.sel,
         W / 2 + 60,
-        246,
-        38,
+        256,
+        32,
         t,
         ITEMS.map((i) => i.soon)
       );

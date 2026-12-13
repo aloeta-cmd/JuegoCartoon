@@ -6,6 +6,7 @@ import { Fx } from './fx.js';
 import { getShow, hasShow } from './registry.js';
 import { drawPanel, drawMenuList, tapList } from './ui.js';
 import { settings } from './settings.js';
+import { fmtClock } from './rush.js';
 import { decoTitle } from './deco.js';
 import { tr } from '../i18n/index.js';
 
@@ -88,6 +89,27 @@ export class Fight {
     ctx.restore();
   }
 
+  // reintentar: en la Función Doble se vuelve a empezar desde el primer acto
+  retry() {
+    if (this.rush) this.app.startRush();
+    else this.reset();
+  }
+
+  // cronómetro de la Función Doble
+  drawRushClock(ctx) {
+    if (!this.rush) return;
+    const t = this.rush.time + this.fightTime;
+    ctx.save();
+    ctx.fillStyle = 'rgba(27,19,12,0.6)';
+    ctx.fillRect(W - 176, 10, 164, 52);
+    ctx.strokeStyle = '#e3b23c';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(W - 176, 10, 164, 52);
+    ctx.restore();
+    cardText(ctx, `⏱ ${fmtClock(t)}`, W - 94, 30, 20, '#fff6c8', INK, 'center', 4980);
+    cardText(ctx, tr('Acto {n} de {total}', { n: this.rush.idx + 1, total: this.rush.total }), W - 94, 51, 12, '#e3b23c', INK, 'center', 4981);
+  }
+
   // el iris se abre y se cierra sobre Chispa
   irisFocus() {
     const [x, y] = this.player.center();
@@ -102,6 +124,9 @@ export class Fight {
     this.app.input.coop = this.coop;
     this.players = [new Player(this, 0)];
     if (this.coop) this.players.push(new Player(this, 1));
+    this.rush = this.app.rush;
+    // en la Función Doble las bombillas pasan de un acto al siguiente
+    if (this.rush?.hp) for (const p of this.players) p.hp = Math.min(p.maxHp, this.rush.hp[p.slot] ?? p.maxHp);
     this.player = this.players[0]; // «foco» de los jefes: va cambiando entre jugadores vivos
     this.focusT = 0;
     this.camX = 0;
@@ -310,8 +335,17 @@ export class Fight {
     }
     if (this.state === 'ko') {
       this.endT += dt;
-      if (this.endT > 4.2) {
+      if (this.endT > 4.2 && !this.leaving) {
         const sum = (k) => this.players.reduce((a, p) => a + p.stats[k], 0);
+        this.leaving = true;
+        if (this.rush)
+          return this.app.rushActDone({
+            time: this.fightTime,
+            hits: sum('hits'),
+            flashes: sum('flashes'),
+            hp: this.players.map((p) => p.hp),
+            maxHp: this.players.map((p) => p.maxHp),
+          });
         this.app.showResults({
           boss: this.def,
           time: this.fightTime,
@@ -338,7 +372,7 @@ export class Fight {
     if (inp.ok() || tapped >= 0) {
       this.audio.sfx('select');
       if (this.menuSel === 0) this.paused = false;
-      else if (this.menuSel === 1) this.reset();
+      else if (this.menuSel === 1) this.retry();
       else if (this.menuSel === 2) this.audio.musicOn = !this.audio.musicOn;
       else this.app.goMap();
     }
@@ -355,7 +389,7 @@ export class Fight {
     if (tapped >= 0) this.menuSel = tapped;
     if (inp.ok() || tapped >= 0) {
       this.audio.sfx('select');
-      if (this.menuSel === 0) this.reset();
+      if (this.menuSel === 0) this.retry();
       else this.app.goMap();
     }
   }
@@ -694,6 +728,7 @@ export class Fight {
   }
 
   drawHud(ctx) {
+    this.drawRushClock(ctx);
     this.drawPlayerHud(ctx, this.players[0], 0);
     if (this.coop) this.drawPlayerHud(ctx, this.players[1], W - 440);
     // tormentómetro (vida del jefe)
@@ -783,6 +818,6 @@ export class Fight {
     const pct = Math.round(this.boss.progress * 100);
     ctx.font = 'bold 18px Georgia, serif';
     ctx.fillText(`${this.def.progressLabel}: ${pct}%`, W / 2, H / 2 - 30);
-    drawMenuList(ctx, [tr('Reintentar'), tr('Volver al mapa')], this.menuSel, W / 2, H / 2 + 45, 48, this.t);
+    drawMenuList(ctx, [this.rush ? tr('Empezar de nuevo') : tr('Reintentar'), tr('Volver al mapa')], this.menuSel, W / 2, H / 2 + 45, 48, this.t);
   }
 }

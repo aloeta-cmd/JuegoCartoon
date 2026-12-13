@@ -9,6 +9,7 @@ import { OPTS, OPT_HINT, ITEMS } from '../../src/game/menu.js';
 import { CREDITS } from '../../src/game/ending.js';
 import { WEAPONS } from '../../src/game/player.js';
 import { WORDS } from '../../src/game/grade.js';
+import { GALLERY } from '../../src/game/unlocks.js';
 
 function files(dir) {
   return readdirSync(dir).flatMap((f) => {
@@ -34,7 +35,8 @@ function dynamicKeys() {
   k.push(...Object.values(OPT_HINT), ...ITEMS.map((i) => i.label), 'Instalar el juego');
   for (const c of CREDITS) k.push(...c.slice(1).filter(Boolean));
   k.push(...WEAPONS.map((w) => w.name), ...WORDS.map((w) => w[2]), 'FLOJITO');
-  k.push('¡Ver el final!', 'Otra función', 'Volver al mapa');
+  k.push('¡Ver el final!', 'Otra función', 'Volver al mapa', 'Otra Función Doble', 'Volver al menú', 'PRIMER ACTO', 'SEGUNDO ACTO', 'ACTO FINAL');
+  for (const g of GALLERY) k.push(g.title, g.hint);
   for (const c of CONTENT) {
     k.push(c.card.place, c.card.title, c.card.star, c.card.blurb);
     for (const f of TEXT_FIELDS) if (c[f]) k.push(c[f]);

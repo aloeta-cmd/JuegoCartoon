@@ -11,6 +11,10 @@ const BUDGET = {
   chunk: 12 * KB, // cada función cargada bajo demanda
   totalJs: 120 * KB,
   css: 4 * KB,
+  // galería (WebP, ya comprimido: se mide tal cual)
+  sheet: 260 * KB,
+  thumb: 24 * KB,
+  gallery: 1100 * KB,
 };
 
 const dir = 'dist/assets';
@@ -40,6 +44,11 @@ check(
   css.reduce((a, x) => a + x.gz, 0),
   BUDGET.css
 );
+const gal = readdirSync('dist/gallery').map((f) => ({ f, size: readFileSync(join('dist/gallery', f)).length }));
+for (const x of gal) check(`gallery/${x.f}`, x.size, x.f.includes('-mini') ? BUDGET.thumb : BUDGET.sheet);
+const galTotal = gal.reduce((a, x) => a + x.size, 0);
+console.log('Galería'.padEnd(40), ''.padStart(9), fmt(galTotal), `(${gal.length} imágenes)`);
+check('galería', galTotal, BUDGET.gallery);
 if (!entryName) problems.push('no se encontró el JS de entrada en dist/index.html');
 
 if (problems.length) {

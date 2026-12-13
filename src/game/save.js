@@ -11,6 +11,7 @@ function load() {
   if (!s || typeof s !== 'object') s = {};
   s.shows = s.shows || {};
   s.at = s.at || 'nubarrona';
+  s.rush = s.rush || null; // { rank, time, plays }
   // migración de los récords sueltos de v0.1–v0.3
   for (const id of ['nubarrona', 'espantajo']) {
     const old = localStorage.getItem('chispa.best.' + id);
@@ -69,6 +70,22 @@ export const save = {
     s.plays++;
     persist();
   },
+  // Función Doble: guarda el mejor rango y el mejor tiempo; devuelve true si mejora algo
+  recordRush(rank, time) {
+    const prev = data.rush;
+    const order = ['S', 'A', 'B', 'C'];
+    const better = !prev || order.indexOf(rank) < order.indexOf(prev.rank) || time < prev.time;
+    data.rush = {
+      rank: prev && order.indexOf(prev.rank) < order.indexOf(rank) ? prev.rank : rank,
+      time: prev ? Math.min(prev.time, time) : time,
+      plays: (prev?.plays || 0) + 1,
+    };
+    persist();
+    return better;
+  },
+  get rush() {
+    return data.rush;
+  },
   totalStars() {
     return Object.values(data.shows).reduce((a, s) => a + (s.cleared ? s.stars : 0), 0);
   },
@@ -76,7 +93,7 @@ export const save = {
     return Object.values(data.shows).filter((s) => s.cleared).length;
   },
   reset() {
-    data = { shows: {}, at: 'nubarrona' };
+    data = { shows: {}, at: 'nubarrona', rush: null };
     for (const id of ['nubarrona', 'espantajo']) localStorage.removeItem('chispa.best.' + id);
     persist();
   },

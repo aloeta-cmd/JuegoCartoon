@@ -20,3 +20,18 @@ export function grade(r, time = [110, 150, 200]) {
   for (const [min, stars, word] of WORDS) if (total >= min) return { stars, word, total };
   return { stars: 0, word: 'FLOJITO', total };
 }
+
+// Rango de la Función Doble. r: { time, hits, flashes, coop? }; cfg: datos de content/rush.js
+export function rushRank(r, cfg) {
+  const hits = r.coop ? Math.floor(r.hits / 2) : r.hits;
+  const timeP = tier(r.time, cfg.time);
+  const hitP = tier(hits, cfg.hits);
+  const [f3, f2, f1] = cfg.flashes;
+  const flashP = r.flashes >= f3 ? 3 : r.flashes >= f2 ? 2 : r.flashes >= f1 ? 1 : 0;
+  const total = timeP + hitP + flashP;
+  const rank = cfg.ranks.find(([, min]) => total >= min)[0];
+  return { rank, total, timeP, hitP, flashP };
+}
+
+const RANK_ORDER = ['S', 'A', 'B', 'C'];
+export const betterRank = (a, b) => (b == null ? a : RANK_ORDER.indexOf(a) <= RANK_ORDER.indexOf(b) ? a : b);

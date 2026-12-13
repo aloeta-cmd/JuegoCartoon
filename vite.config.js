@@ -1,11 +1,15 @@
 import { defineConfig } from 'vite';
 import { execSync } from 'node:child_process';
 import { writeFileSync, readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolve, relative, join } from 'node:path';
 
 function git(cmd, fallback) {
   try {
-    return execSync(`git ${cmd}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || fallback;
+    return (
+      execSync(`git ${cmd}`, { stdio: ['ignore', 'pipe', 'ignore'] })
+        .toString()
+        .trim() || fallback
+    );
   } catch {
     return fallback;
   }
@@ -28,7 +32,9 @@ function pwaVersionPlugin() {
       base = cfg.base;
     },
     generateBundle(_, bundle) {
-      const pub = readdirSync(resolve('public'));
+      const pub = readdirSync(resolve('public'), { recursive: true, withFileTypes: true })
+        .filter((d) => d.isFile())
+        .map((d) => relative(resolve('public'), join(d.parentPath, d.name)).split('\\').join('/'));
       const files = [...Object.keys(bundle), ...pub].filter((f) => !f.endsWith('.map'));
       const precache = [base, ...files.map((f) => base + f)];
       const sw = readFileSync(resolve('src/sw-template.js'), 'utf8')

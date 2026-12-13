@@ -18,6 +18,7 @@ src/
     index.js           cartelera en orden del mapa
     schema.js          esquema de una función + reglas de coherencia
     shows/<id>.js      una función: cartelera, textos, vida, fases y ataques, nota, nivel
+    rush.js            Función Doble: orden de jefes, bombillas por entreacto y umbrales de rango
   game/
     registry.js        une cada id de contenido con su código, cargado bajo demanda
     boss_base.js       base de todos los jefes (guion, fases, ataques, daño)
@@ -29,6 +30,10 @@ src/
     *_art.js           dibujo de personajes por partes
     iris.js            director de escenas con transición de iris
     deco.js            rótulos art déco comunes
+    rush.js            estado de una Función Doble (actos, cronómetro, parciales)
+    rush_scenes.js     tarjeta de cada acto y cartelera final con rango
+    gallery.js         galería de hojas de modelo (imágenes en public/gallery)
+    unlocks.js         qué se desbloquea y cuándo
     menu/map/titlecard/results/ending/loading.js   resto de escenas
     grade.js, save.js, settings.js                  nota, guardado y opciones
 tests/unit/            Vitest
@@ -51,23 +56,29 @@ Para añadir un texto, escríbelo con `tr('…')` y añade su línea en `en.js`.
 
 ## Animación y sonido
 
-- **Jefes**: `yield* this.windup(seg)` dentro de un ataque hace la anticipación (se encoge) y al terminar la liberación (`snap`): se estira con copias fantasma y líneas de velocidad hacia `smearDir`. `fight.drawBoss` aplica el squash & stretch alrededor de `anchor()`, y `game.impact(x, y)` dibuja un *impact frame* de 2 fotogramas.
-- **Audio** (`engine/audio.js`): buses `music` (con *ducking* y filtro de radio), `fx`, `ui` y `amb`. `DUCK` define cuánto baja la música con cada efecto. `ARRANGE` define el arreglo de cada fase (modulación, tempo, sordina, charlestón y timbales), que entra en el compás siguiente al llamar a `setIntensity(fase - 1)`.
+- **Jefes**: `yield* this.windup(seg)` dentro de un ataque hace la anticipación (se encoge) y al terminar la liberación (`snap`): se estira con copias fantasma y líneas de velocidad hacia `smearDir`. `fight.drawBoss` aplica el squash & stretch alrededor de `anchor()`, y `game.impact(x, y)` dibuja un _impact frame_ de 2 fotogramas.
+- **Audio** (`engine/audio.js`): buses `music` (con _ducking_ y filtro de radio), `fx`, `ui` y `amb`. `DUCK` define cuánto baja la música con cada efecto. `ARRANGE` define el arreglo de cada fase (modulación, tempo, sordina, charlestón y timbales), que entra en el compás siguiente al llamar a `setIntensity(fase - 1)`.
+
+## Función Doble y galería
+
+`app.startRush()` crea un `Rush` y muestra la tarjeta del primer acto (`RushCard`), que abre el combate normal. Mientras `app.rush` existe, `Fight` arranca con las bombillas guardadas, dibuja el cronómetro y, al ganar, llama a `app.rushActDone()` en vez de mostrar la Gaceta. Después del último acto aparece `RushResults`, que calcula el rango con `rushRank()` (pura, en `grade.js`) y guarda el récord con `save.recordRush()`. Si cambias el orden de los jefes o los umbrales en `content/rush.js`, `checkRush` lo valida.
+
+Para añadir una lámina a la galería, exporta la imagen a `public/gallery/<id>.webp` (1600 px de ancho) y `<id>-mini.webp` (320 px), y añade una entrada a `GALLERY` en `unlocks.js` con su condición. Las pruebas comprueban que existen los dos archivos y `npm run size` vigila su peso. Las hojas se generan con `tools/hoja-jefes.html?who=<id>` (el cartel es `?who=reparto`).
 
 ## Datos y esquema
 
 Cada archivo de `src/content/shows/` exporta un objeto que cumple `SHOW_SCHEMA`:
 
-| Campo | Para qué |
-|---|---|
-| `id`, `kind` (`boss`/`run`) | identificador y tipo |
-| `card` | número, lugar, título, estrella y sinopsis del mapa y la tarjeta |
-| `name`, `subtitle`, `quoteWin`, `quoteLose`, `headline`, `progressLabel`, `winCard` | textos |
-| `song` | canción de `audio.js` (`boss1`, `boss2`, `run`, `final`) |
-| `hp`, `phases`, `avoidRepeat` | vida y fases (sólo jefes) |
-| `grading.time` | segundos para 3, 2 y 1 puntos de tiempo |
-| `level` | geometría (sólo niveles de correr) |
-| `final`, `needs` | gran final y funciones que lo desbloquean |
+| Campo                                                                               | Para qué                                                         |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `id`, `kind` (`boss`/`run`)                                                         | identificador y tipo                                             |
+| `card`                                                                              | número, lugar, título, estrella y sinopsis del mapa y la tarjeta |
+| `name`, `subtitle`, `quoteWin`, `quoteLose`, `headline`, `progressLabel`, `winCard` | textos                                                           |
+| `song`                                                                              | canción de `audio.js` (`boss1`, `boss2`, `run`, `final`)         |
+| `hp`, `phases`, `avoidRepeat`                                                       | vida y fases (sólo jefes)                                        |
+| `grading.time`                                                                      | segundos para 3, 2 y 1 puntos de tiempo                          |
+| `level`                                                                             | geometría (sólo niveles de correr)                               |
+| `final`, `needs`                                                                    | gran final y funciones que lo desbloquean                        |
 
 Una fase es `{ name, until, attacks: [{ id, weight?, args? }] }`: dura hasta que la vida baja a `until` (la última termina en 0). En cada ataque, la base elige uno de la tabla por peso, sin repetir el anterior con probabilidad `avoidRepeat`, y llama a `atk<Id>(...args)`.
 
@@ -82,7 +93,9 @@ En desarrollo, un error de esquema se avisa en la consola al arrancar. En CI, `t
    import { fan, aim } from '../engine/patterns.js';
    import DATA from '../content/shows/mi_jefe.js';
 
-   export function photo(ctx, x, y, s, t) { /* foto para la Gaceta */ }
+   export function photo(ctx, x, y, s, t) {
+     /* foto para la Gaceta */
+   }
 
    export class MiJefe extends BossBase {
      constructor(game) {
@@ -90,8 +103,16 @@ En desarrollo, un error de esquema se avisa en la consola al arrancar. En CI, `t
        this.x = 720;
        this.y = 200;
      }
-     *intro() { /* entrada */ yield 1; this.invuln = false; }
-     *transition(to) { this.invuln = true; /* animación */ yield 0.8; this.phase = to; this.invuln = false; }
+     *intro() {
+       /* entrada */ yield 1;
+       this.invuln = false;
+     }
+     *transition(to) {
+       this.invuln = true;
+       /* animación */ yield 0.8;
+       this.phase = to;
+       this.invuln = false;
+     }
      *atkLluvia(n) {
        const g = this.game;
        for (let i = 0; i < n; i++) {
@@ -100,9 +121,17 @@ En desarrollo, un error de esquema se avisa en la consola al arrancar. En CI, `t
          yield 0.6; // segundos hasta el siguiente paso del guion
        }
      }
-     update(dt) { this.tick(dt); if (this.ko) return; this.stepScript(dt); }
-     targets() { return [[this.x, this.y, 80]]; } // círculos donde recibe daño
-     draw(ctx) { /* dibujo */ }
+     update(dt) {
+       this.tick(dt);
+       if (this.ko) return;
+       this.stepScript(dt);
+     }
+     targets() {
+       return [[this.x, this.y, 80]];
+     } // círculos donde recibe daño
+     draw(ctx) {
+       /* dibujo */
+     }
      drawHazards() {}
    }
    ```
@@ -119,13 +148,13 @@ Las balas son objetos `{ x, y, vx, vy, r, grav? }` que mueve `fight.js`. Para un
 
 ## Calidad
 
-| Orden | Qué hace |
-|---|---|
-| `npm run lint` / `npm run format:check` | ESLint y Prettier |
-| `npm test` | Vitest: lógica pura y contenido |
-| `npm run build && npm run size` | build y presupuesto gzip (entrada ≤ 70 KB, cada función ≤ 12 KB, total ≤ 120 KB) |
-| `npm run test:e2e` | humo E2E sobre `dist/` (puerto `PORT`, 4327 por defecto; `CHROME_PATH` para usar el Chrome del sistema) |
-| `npm run check` | todo lo anterior salvo el E2E |
+| Orden                                   | Qué hace                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm run lint` / `npm run format:check` | ESLint y Prettier                                                                                       |
+| `npm test`                              | Vitest: lógica pura y contenido                                                                         |
+| `npm run build && npm run size`         | build y presupuesto gzip (entrada ≤ 70 KB, cada función ≤ 12 KB, total ≤ 120 KB)                        |
+| `npm run test:e2e`                      | humo E2E sobre `dist/` (puerto `PORT`, 4327 por defecto; `CHROME_PATH` para usar el Chrome del sistema) |
+| `npm run check`                         | todo lo anterior salvo el E2E                                                                           |
 
 La CI (`.github/workflows/ci.yml`) lo ejecuta todo en cada PR. El despliegue a Pages (`deploy.yml`) también exige lint, pruebas y presupuesto.
 

@@ -131,6 +131,47 @@ try {
   if (Object.values(saved.shows).filter((s) => s.cleared).length !== 4) fail('no se guardaron las 4 funciones');
   log('progreso guardado');
 
+  step = 'Función Doble';
+  await page.evaluate(() => window.__chispa.startRush());
+  for (let i = 0; i < 3; i++) {
+    await waitFor(page, () => window.__chispa.scene.kind === 'rush-card' && !window.__chispa.director.phase, null, `el acto ${i + 1}`);
+    await page.waitForTimeout(900);
+    await page.keyboard.press('Enter');
+    await waitFor(page, () => window.__chispa.scene.state === 'play', null, 'el combate del acto', 15000);
+    await page.waitForTimeout(500);
+    await page.evaluate(() => {
+      const s = window.__chispa.scene;
+      if (!s.rush) throw new Error('el combate no sabe que es Función Doble');
+      s.boss.invuln = false;
+      s.boss.damage(s.boss.hp + 1);
+    });
+  }
+  await waitFor(page, () => window.__chispa.scene.kind === 'rush-results', null, 'la cartelera de la Función Doble', 20000);
+  const rr = await page.evaluate(() => ({
+    rank: window.__chispa.scene.r.rank,
+    splits: window.__chispa.scene.rush.splits.length,
+    saved: JSON.parse(localStorage.getItem('chispa.save.v1') || '{}').rush,
+  }));
+  if (rr.splits !== 3 || !rr.saved?.rank) fail(`Función Doble incompleta: ${JSON.stringify(rr)}`);
+  log(`Función Doble: 3 actos, rango ${rr.rank} guardado`);
+
+  step = 'galería';
+  await page.evaluate(() => window.__chispa.showGallery());
+  await waitFor(page, () => window.__chispa.scene.kind === 'gallery' && !window.__chispa.director.phase, null, 'la galería');
+  await page.keyboard.press('Enter');
+  const img = await page.evaluate(async () => {
+    const r = await fetch('gallery/chispa.webp');
+    return r.ok && r.headers.get('content-type');
+  });
+  if (!img || !img.includes('image')) fail(`la lámina no carga: ${img}`);
+  await page.waitForTimeout(300);
+  if ((await page.evaluate(() => window.__chispa.scene.view)) !== 0) fail('no se abrió la lámina');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Escape');
+  await waitFor(page, () => !!window.__chispa.scene.mode, null, 'volver al menú');
+  log('galería: abre lámina y vuelve');
+
   step = 'en inglés';
   await page.evaluate(() => localStorage.setItem('chispa.opts.v1', JSON.stringify({ lang: 'en' })));
   await page.goto(BASE + '?debug');
