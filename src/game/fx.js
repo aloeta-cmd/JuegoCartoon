@@ -103,7 +103,7 @@ export class Fx {
           ctx.globalAlpha = 1;
           break;
         case 'word': {
-          const s = t < 0.15 ? 0.5 + (t / 0.15) * 0.7 : 1.2 - Math.min(0.2, (t - 0.15));
+          const s = t < 0.15 ? 0.5 + (t / 0.15) * 0.7 : 1.2 - Math.min(0.2, t - 0.15);
           ctx.globalAlpha = t > 0.75 ? (1 - t) * 4 : 1;
           cardText(ctx, p.text, p.x, p.y, p.size * s, p.color, INK, 'center', p.id);
           ctx.globalAlpha = 1;

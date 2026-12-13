@@ -21,7 +21,10 @@ export class MaizalStage {
     wash(g, rnd, 600, 290, 90, 90, '#f9d27a', 0.55, 4);
     wash(g, rnd, 600, 290, 140, 120, '#f6b86a', 0.15, 3);
     // colinas lejanas
-    for (const [y0, col, amp] of [[320, '#9aa07a', 26], [350, '#7f8f5a', 18]]) {
+    for (const [y0, col, amp] of [
+      [320, '#9aa07a', 26],
+      [350, '#7f8f5a', 18],
+    ]) {
       g.save();
       g.globalAlpha = 0.85;
       g.fillStyle = col;
@@ -33,16 +36,112 @@ export class MaizalStage {
       g.restore();
     }
     // granero rojo
-    paintedPoly(g, rnd, [[40, 400], [40, 290], [110, 250], [180, 290], [180, 400]], '#b2462f', 3);
-    paintedPoly(g, rnd, [[30, 292], [110, 240], [190, 292], [180, 298], [110, 252], [40, 298]], '#6b2c1e', 2.5);
-    paintedPoly(g, rnd, [[86, 400], [86, 336], [134, 336], [134, 400]], '#7a3020', 2.5);
-    brushLine(g, rnd, [[86, 336], [134, 400]], 2.5, '#f1dfc0');
-    brushLine(g, rnd, [[134, 336], [86, 400]], 2.5, '#f1dfc0');
-    paintedPoly(g, rnd, [[96, 286], [124, 286], [124, 310], [96, 310]], '#f2c46d', 2);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [40, 400],
+        [40, 290],
+        [110, 250],
+        [180, 290],
+        [180, 400],
+      ],
+      '#b2462f',
+      3
+    );
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [30, 292],
+        [110, 240],
+        [190, 292],
+        [180, 298],
+        [110, 252],
+        [40, 298],
+      ],
+      '#6b2c1e',
+      2.5
+    );
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [86, 400],
+        [86, 336],
+        [134, 336],
+        [134, 400],
+      ],
+      '#7a3020',
+      2.5
+    );
+    brushLine(
+      g,
+      rnd,
+      [
+        [86, 336],
+        [134, 400],
+      ],
+      2.5,
+      '#f1dfc0'
+    );
+    brushLine(
+      g,
+      rnd,
+      [
+        [134, 336],
+        [86, 400],
+      ],
+      2.5,
+      '#f1dfc0'
+    );
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [96, 286],
+        [124, 286],
+        [124, 310],
+        [96, 310],
+      ],
+      '#f2c46d',
+      2
+    );
     // torre del molino (las aspas se pintan en movimiento)
-    paintedPoly(g, rnd, [[236, 402], [250, 250], [266, 250], [280, 402]], '#c9b38c', 2.5);
-    for (let y = 270; y < 400; y += 22) brushLine(g, rnd, [[247 - (y - 250) * 0.09, y], [269 + (y - 250) * 0.09, y]], 1.2, 'rgba(27,19,12,0.5)');
-    paintedPoly(g, rnd, [[242, 252], [258, 236], [274, 252]], '#7a4a3a', 2);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [236, 402],
+        [250, 250],
+        [266, 250],
+        [280, 402],
+      ],
+      '#c9b38c',
+      2.5
+    );
+    for (let y = 270; y < 400; y += 22)
+      brushLine(
+        g,
+        rnd,
+        [
+          [247 - (y - 250) * 0.09, y],
+          [269 + (y - 250) * 0.09, y],
+        ],
+        1.2,
+        'rgba(27,19,12,0.5)'
+      );
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [242, 252],
+        [258, 236],
+        [274, 252],
+      ],
+      '#7a4a3a',
+      2
+    );
     // filas de maíz al fondo
     for (let row = 0; row < 3; row++) {
       const base = 380 + row * 20;
@@ -50,30 +149,118 @@ export class MaizalStage {
         if (x > 30 && x < 290 && row === 0) continue;
         const h = 60 + rnd() * 30 + row * 6;
         const col = ['#8a9a4a', '#7a8c3c', '#6f8236'][row];
-        brushLine(g, rnd, [[x, base], [x + 2, base - h * 0.5], [x - 1, base - h]], 3.2 - row * 0.4, col);
+        brushLine(
+          g,
+          rnd,
+          [
+            [x, base],
+            [x + 2, base - h * 0.5],
+            [x - 1, base - h],
+          ],
+          3.2 - row * 0.4,
+          col
+        );
         for (let k = 0; k < 3; k++) {
           const ly = base - h * (0.3 + k * 0.22);
           const dir = (k + row) % 2 ? 1 : -1;
-          brushLine(g, rnd, [[x, ly], [x + dir * 12, ly - 8], [x + dir * 20, ly + 2]], 2.4, col);
+          brushLine(
+            g,
+            rnd,
+            [
+              [x, ly],
+              [x + dir * 12, ly - 8],
+              [x + dir * 20, ly + 2],
+            ],
+            2.4,
+            col
+          );
         }
         if (rnd() < 0.3) inkBlob(g, x + 4, base - h * 0.55, 3, 7, '#e7c75a', 1.2, (x * 7 + row) | 0);
       }
     }
     // cerca de madera
-    for (let x = 10; x < W; x += 70) paintedPoly(g, rnd, [[x, GROUND - 4], [x, GROUND - 62], [x + 9, GROUND - 66], [x + 10, GROUND - 4]], '#a77c4f', 2);
-    for (const y of [GROUND - 48, GROUND - 24]) paintedPoly(g, rnd, [[0, y], [W, y - 3], [W, y + 7], [0, y + 10]], '#b98c5c', 2);
+    for (let x = 10; x < W; x += 70)
+      paintedPoly(
+        g,
+        rnd,
+        [
+          [x, GROUND - 4],
+          [x, GROUND - 62],
+          [x + 9, GROUND - 66],
+          [x + 10, GROUND - 4],
+        ],
+        '#a77c4f',
+        2
+      );
+    for (const y of [GROUND - 48, GROUND - 24])
+      paintedPoly(
+        g,
+        rnd,
+        [
+          [0, y],
+          [W, y - 3],
+          [W, y + 7],
+          [0, y + 10],
+        ],
+        '#b98c5c',
+        2
+      );
     // suelo de tierra con surcos
-    paintedPoly(g, rnd, [[-10, GROUND], [W + 10, GROUND], [W + 10, H + 10], [-10, H + 10]], '#9c6b3f', 0, 1);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [-10, GROUND],
+        [W + 10, GROUND],
+        [W + 10, H + 10],
+        [-10, H + 10],
+      ],
+      '#9c6b3f',
+      0,
+      1
+    );
     for (let i = 0; i < 6; i++) {
       const y = GROUND + 10 + i * 14;
-      brushLine(g, rnd, [[0, y], [W * 0.3, y + 3], [W * 0.7, y - 2], [W, y + 2]], 2, 'rgba(70,40,15,0.45)');
+      brushLine(
+        g,
+        rnd,
+        [
+          [0, y],
+          [W * 0.3, y + 3],
+          [W * 0.7, y - 2],
+          [W, y + 2],
+        ],
+        2,
+        'rgba(70,40,15,0.45)'
+      );
     }
     for (let i = 0; i < 30; i++) wash(g, rnd, rnd() * W, GROUND + 10 + rnd() * 70, 30, 6, '#6f4a28', 0.12, 2);
-    brushLine(g, rnd, [[-5, GROUND], [W + 5, GROUND]], 3);
+    brushLine(
+      g,
+      rnd,
+      [
+        [-5, GROUND],
+        [W + 5, GROUND],
+      ],
+      3
+    );
     // calabazas
-    for (const [px, py, r] of [[58, GROUND + 26, 16], [96, GROUND + 34, 12], [900, GROUND + 30, 18]]) {
+    for (const [px, py, r] of [
+      [58, GROUND + 26, 16],
+      [96, GROUND + 34, 12],
+      [900, GROUND + 30, 18],
+    ]) {
       shaded(g, ell(px, py, r * 1.2, r, 0, px), '#e07b2c', '#a24f18', 2.6, { k: 0.4 });
-      brushLine(g, rnd, [[px, py - r], [px + 3, py - r - 8]], 3, '#5f7a2c');
+      brushLine(
+        g,
+        rnd,
+        [
+          [px, py - r],
+          [px + 3, py - r - 8],
+        ],
+        3,
+        '#5f7a2c'
+      );
     }
     paperTexture(g, W, H, 21, 18);
     this.bg = c;

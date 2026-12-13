@@ -1,6 +1,6 @@
 // Doña Nubarrona — nube de tormenta presumida: sombrerito con velo, collar de perlas,
 // pestañas, labios pintados y lunar. Tinta variable, 2 tonos y brillos.
-import { blobPath, stroke, quad, jit, INK, t24 } from '../engine/ink.js';
+import { stroke, quad, jit, INK, t24 } from '../engine/ink.js';
 import { shaded, ell, hiDot, hoseLimb, drawGlove, drawEye } from './chispa_art.js';
 
 export const NPAL = {
@@ -27,8 +27,14 @@ export const NPAL = {
 };
 
 export const LUMPS = [
-  [-92, 14, 52], [-52, -30, 60], [10, -50, 66], [72, -26, 58],
-  [104, 22, 44], [52, 42, 54], [-22, 46, 58], [0, 6, 72],
+  [-92, 14, 52],
+  [-52, -30, 60],
+  [10, -50, 66],
+  [72, -26, 58],
+  [104, 22, 44],
+  [52, 42, 54],
+  [-22, 46, 58],
+  [0, 6, 72],
 ];
 
 function lumpsPath(ctx, inf, lumps, br, id) {
@@ -138,7 +144,7 @@ export function drawNubarrona(ctx, x, y, s, o) {
 function drawFace(ctx, t, o, id, base) {
   const mood = o.mood || 'smug';
   const look = o.look || [0, 0];
-  const blink = (o.t % 4.2) < 0.1 && mood !== 'ko';
+  const blink = o.t % 4.2 < 0.1 && mood !== 'ko';
   const ey = -6;
   let eyes = blink ? 'closed' : 'open';
   if (mood === 'angry') eyes = 'half';
@@ -171,7 +177,10 @@ function drawFace(ctx, t, o, id, base) {
 
   // pestañas rizadas (por fuera)
   if (eyes !== 'spiral') {
-    for (const [ex, side] of [[-30, -1], [26, 1]]) {
+    for (const [ex, side] of [
+      [-30, -1],
+      [26, 1],
+    ]) {
       for (let k = 0; k < 3; k++) {
         const bx = ex + side * (6 + k * 5);
         const by = ey - 20 + k * 4;
@@ -268,7 +277,7 @@ function drawFace(ctx, t, o, id, base) {
   // collar de perlas bajo la barbilla
   for (let k = -5; k <= 5; k++) {
     const px = k * 13;
-    const py = 78 + Math.abs(k) * k * 0 + (k * k) * -0.5;
+    const py = 78 + Math.abs(k) * k * 0 + k * k * -0.5;
     shaded(ctx, ell(px, py, 5.4, 5.4, 0, id + 560 + k), NPAL.pearl, NPAL.pearlSh, 1.6, { k: 0.15, hl: (c) => hiDot(c, px - 1.8, py - 1.8, 1.5, 1, 0, 0.95) });
   }
 }
@@ -330,7 +339,10 @@ function drawArms(ctx, t, o, front, id) {
   const side = front ? 1 : -1;
   const sx = side * 112;
   const sy = 22;
-  let hx, hy, ang, kind = 'open';
+  let hx,
+    hy,
+    ang,
+    kind = 'open';
   switch (o.arms) {
     case 'up':
       hx = side * 150 + Math.sin(t * 20) * 6;

@@ -1,21 +1,9 @@
 // Escena de combate contra un jefe.
-import { cardText, inkBlob, inkPoly, starburst, jit, INK } from '../engine/ink.js';
+import { cardText, inkBlob, inkPoly, starburst, INK } from '../engine/ink.js';
 import { W, H, GROUND, COL, clamp, lerp } from './consts.js';
 import { Player, WEAPONS, METER_MAX } from './player.js';
 import { Fx } from './fx.js';
-import { Nubarrona, NUBARRONA } from './boss_nubarrona.js';
-import { Espantajo, ESPANTAJO } from './boss_espantajo.js';
-import { PlazaStage } from './stage_plaza.js';
-import { MaizalStage } from './stage_maizal.js';
-import { TejadosLevel, TejadosStage, TEJADOS } from './level_tejados.js';
-import { Polilla, POLILLA, CineStage } from './boss_polilla.js';
-
-export const BOSSES = {
-  nubarrona: { def: NUBARRONA, Boss: Nubarrona, Stage: PlazaStage },
-  espantajo: { def: ESPANTAJO, Boss: Espantajo, Stage: MaizalStage },
-  tejados: { def: TEJADOS, Boss: TejadosLevel, Stage: TejadosStage },
-  polilla: { def: POLILLA, Boss: Polilla, Stage: CineStage },
-};
+import { getShow, hasShow } from './registry.js';
 import { drawPanel, drawMenuList, tapList } from './ui.js';
 import { settings } from './settings.js';
 
@@ -24,8 +12,8 @@ export class Fight {
     this.app = app;
     this.audio = app.audio;
     this.film = app.film;
-    this.id = BOSSES[id] ? id : 'nubarrona';
-    this.entry = BOSSES[this.id];
+    this.id = hasShow(id) ? id : 'nubarrona';
+    this.entry = getShow(this.id);
     this.def = this.entry.def;
     const key = 'stage_' + this.id;
     this.stage = app.cache[key] || (app.cache[key] = new this.entry.Stage());
@@ -389,25 +377,25 @@ export class Fight {
       if (!b.update && (b.x < -60 || b.x > W + 60 || b.y < -200)) remove = true;
 
       for (const p of this.players) {
-      if (remove || p.dead || b.noHit) continue;
-      const box = p.box;
-      const [pcx, pcy] = p.center();
-      {
-        let touching;
-        if (p.flashT > 0) {
-          touching = Math.hypot(b.x - pcx, b.y - pcy) < 44 + b.r;
-        } else {
-          const r = b.r * 0.75;
-          const nx = clamp(b.x, box.x, box.x + box.w);
-          const ny = clamp(b.y, box.y, box.y + box.h);
-          touching = (b.x - nx) ** 2 + (b.y - ny) ** 2 < r * r;
+        if (remove || p.dead || b.noHit) continue;
+        const box = p.box;
+        const [pcx, pcy] = p.center();
+        {
+          let touching;
+          if (p.flashT > 0) {
+            touching = Math.hypot(b.x - pcx, b.y - pcy) < 44 + b.r;
+          } else {
+            const r = b.r * 0.75;
+            const nx = clamp(b.x, box.x, box.x + box.w);
+            const ny = clamp(b.y, box.y, box.y + box.h);
+            touching = (b.x - nx) ** 2 + (b.y - ny) ** 2 < r * r;
+          }
+          if (touching && (p.flashT > 0 || p.iframes <= 0)) {
+            const absorbed = p.touch(b);
+            if (!b.persist) remove = true;
+            else if (absorbed) b.onAbsorb?.(this, b);
+          }
         }
-        if (touching && (p.flashT > 0 || p.iframes <= 0)) {
-          const absorbed = p.touch(b);
-          if (!b.persist) remove = true;
-          else if (absorbed) b.onAbsorb?.(this, b);
-        }
-      }
       }
       if (remove) {
         B[i] = B[B.length - 1];
@@ -508,7 +496,7 @@ export class Fight {
         b.draw(ctx, b, this.t);
         continue;
       }
-      const id = 3000 + (b.x | 0) % 13;
+      const id = 3000 + ((b.x | 0) % 13);
       if (b.kind === 'drop' || b.kind === 'bigdrop' || b.kind === 'runner') {
         const a = Math.atan2(b.vy, b.vx) - Math.PI / 2;
         const r = b.r;
@@ -574,7 +562,18 @@ export class Fight {
         ctx.restore();
       }
       inkBlob(ctx, x, y - 5, 11, 12, on ? '#fff0a8' : '#7d7466', 2.5, 4000 + i);
-      inkPoly(ctx, [[x - 6, y + 5], [x + 6, y + 5], [x + 5, y + 14], [x - 5, y + 14]], '#b9a27a', 2, 4010 + i);
+      inkPoly(
+        ctx,
+        [
+          [x - 6, y + 5],
+          [x + 6, y + 5],
+          [x + 5, y + 14],
+          [x - 5, y + 14],
+        ],
+        '#b9a27a',
+        2,
+        4010 + i
+      );
       if (!on) {
         ctx.strokeStyle = INK;
         ctx.lineWidth = 2;
@@ -592,9 +591,21 @@ export class Fight {
       const on = i < p.meter;
       const full = p.meter >= METER_MAX;
       const pulse = full ? 0.5 + 0.5 * Math.sin(this.t * 10) : 1;
-      inkPoly(ctx, [[x - 8, y - 12], [x + 8, y - 12], [x + 8, y + 12], [x - 8, y + 12]], on ? `rgba(255,${Math.floor(200 + 50 * pulse)},110,1)` : '#4a3f33', 2.2, 4100 + i);
+      inkPoly(
+        ctx,
+        [
+          [x - 8, y - 12],
+          [x + 8, y - 12],
+          [x + 8, y + 12],
+          [x - 8, y + 12],
+        ],
+        on ? `rgba(255,${Math.floor(200 + 50 * pulse)},110,1)` : '#4a3f33',
+        2.2,
+        4100 + i
+      );
     }
-    if (p.meter >= METER_MAX) cardText(ctx, this.app.input.usingTouch ? '★ ¡Fogonazo listo!' : '¡Fogonazo listo! (E)', 214, (this.app.input.usingTouch ? by + 30 : by - 30), 15, '#fff0a8', INK, 'center', 4200);
+    if (p.meter >= METER_MAX)
+      cardText(ctx, this.app.input.usingTouch ? '★ ¡Fogonazo listo!' : '¡Fogonazo listo! (E)', 214, this.app.input.usingTouch ? by + 30 : by - 30, 15, '#fff0a8', INK, 'center', 4200);
     // arma y rayos cargados
     const w = WEAPONS[p.weapon];
     cardText(ctx, w.name, 290, by - 2, 18, w.color, INK, 'left', 4300);
@@ -613,7 +624,18 @@ export class Fight {
       const x0 = W / 2 - bw / 2;
       const y0 = 18;
       const k = this.boss.hp / this.boss.maxHp;
-      inkPoly(ctx, [[x0, y0], [x0 + bw, y0], [x0 + bw, y0 + 12], [x0, y0 + 12]], '#3a2f28', 2.5, 4500);
+      inkPoly(
+        ctx,
+        [
+          [x0, y0],
+          [x0 + bw, y0],
+          [x0 + bw, y0 + 12],
+          [x0, y0 + 12],
+        ],
+        '#3a2f28',
+        2.5,
+        4500
+      );
       if (k > 0) {
         ctx.fillStyle = this.boss.phase === 1 ? '#9fb6cc' : this.boss.phase === 2 ? '#7f8fb5' : '#c8a0d8';
         ctx.fillRect(x0 + 2, y0 + 2, (bw - 4) * k, 8);
@@ -654,7 +676,7 @@ export class Fight {
       if (k > 0.2) {
         const s = Math.min(1, (k - 0.2) / 0.2);
         starburst(ctx, W / 2, 230, 240 * s, 18, '#fff0a8', 4650, k * 0.3);
-        cardText(ctx, (this.def.winCard || '¡SE DESPEJÓ!'), W / 2, 230, 70 * s, '#c8442e', INK, 'center', 4660);
+        cardText(ctx, this.def.winCard || '¡SE DESPEJÓ!', W / 2, 230, 70 * s, '#c8442e', INK, 'center', 4660);
       }
     }
     if (this.state === 'dead' && this.endT > 0.6) {

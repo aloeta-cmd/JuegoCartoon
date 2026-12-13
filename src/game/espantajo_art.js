@@ -1,7 +1,7 @@
 // Sargento Espantajo — espantapájaros sargento del maizal: cabeza de saco, nariz de botón,
 // bigote de paja, gorra de plato con insignia de mazorca, guerrera remendada y un palo por pierna.
 // Vista 3/4 mirando a la derecha; origen en la base del palo. ~270 unidades de alto.
-import { stroke, quad, jit, INK, t24, mulberry32 } from '../engine/ink.js';
+import { stroke, quad, INK, t24, mulberry32 } from '../engine/ink.js';
 import { shaded, ell, hiDot, hoseLimb, drawGlove, drawEye } from './chispa_art.js';
 
 export const EPAL = {
@@ -42,7 +42,15 @@ export function strawTuft(ctx, x, y, ang, len, n, id, spread = 0.9) {
     const cy = (y + y2) / 2 + Math.cos(a) * bend;
     const pts = quad(x, y, cx, cy, x2, y2, 6);
     stroke(ctx, pts, 4.2, INK, id + i * 3, 0.75, 0.3);
-    stroke(ctx, pts.map((p) => [p[0] - 0.4, p[1] - 0.5]), 2.4, i % 3 ? EPAL.straw : EPAL.strawSh, id + i * 3 + 1, 0.8, 0.3);
+    stroke(
+      ctx,
+      pts.map((p) => [p[0] - 0.4, p[1] - 0.5]),
+      2.4,
+      i % 3 ? EPAL.straw : EPAL.strawSh,
+      id + i * 3 + 1,
+      0.8,
+      0.3
+    );
   }
 }
 
@@ -103,7 +111,18 @@ export function drawEspantajo(ctx, x, y, s, o) {
       const rnd = mulberry32(id + i);
       const xx = -26 + rnd() * 52;
       const yy = -150 + rnd() * 80;
-      stroke(ctx, [[xx, yy], [xx + 4, yy + 16]], 1.6, EPAL.strawSh, id + 200 + i, 0.6, 0.2);
+      stroke(
+        ctx,
+        [
+          [xx, yy],
+          [xx + 4, yy + 16],
+        ],
+        1.6,
+        EPAL.strawSh,
+        id + 200 + i,
+        0.6,
+        0.2
+      );
     }
     stroke(ctx, quad(-34, -100, 0, -92, 34, -100, 8), 5, EPAL.belt, id + 220, 0.2, 0.2);
   }
@@ -157,7 +176,20 @@ function drawArm(ctx, sh, h, front, id, o) {
     // galones de sargento en la manga
     const mx = sh[0] + (h.x - sh[0]) * 0.28;
     const my = sh[1] + (h.y - sh[1]) * 0.28;
-    for (let i = 0; i < 3; i++) stroke(ctx, [[mx - 6, my - 3 + i * 4], [mx, my + 2 + i * 4], [mx + 6, my - 3 + i * 4]], 2.4, EPAL.brass, id + 60 + i, 0.2, 0.15);
+    for (let i = 0; i < 3; i++)
+      stroke(
+        ctx,
+        [
+          [mx - 6, my - 3 + i * 4],
+          [mx, my + 2 + i * 4],
+          [mx + 6, my - 3 + i * 4],
+        ],
+        2.4,
+        EPAL.brass,
+        id + 60 + i,
+        0.2,
+        0.15
+      );
   }
   // paja asomando por el puño
   const a = Math.atan2(h.y - sh[1], h.x - sh[0]);
@@ -213,10 +245,17 @@ function drawJacket(ctx, id, t) {
   ctx.fillStyle = EPAL.belt;
   ctx.fillRect(-50, -94, 100, 10);
   ctx.restore();
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.rect(-2 - inf, -96 - inf, 14 + inf * 2, 14 + inf * 2);
-  }, EPAL.brass, EPAL.brassSh, 2, { k: 0.15 });
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.rect(-2 - inf, -96 - inf, 14 + inf * 2, 14 + inf * 2);
+    },
+    EPAL.brass,
+    EPAL.brassSh,
+    2,
+    { k: 0.15 }
+  );
   // botones
   for (const by of [-148, -132, -116, -104]) shaded(ctx, ell(4, by, 3, 3, 0, id + by), EPAL.brass, EPAL.brassSh, 1.6, { k: 0.12, hl: (c) => hiDot(c, 3, by - 1, 1, 0.7) });
   // medalla: chapa de botella con cinta
@@ -290,7 +329,7 @@ function drawHead(ctx, o, id, t) {
 
   const mood = o.mood || 'stern';
   const look = o.look || [0.5, 0];
-  const blink = (o.t % 3.7) < 0.1 && mood !== 'ko';
+  const blink = o.t % 3.7 < 0.1 && mood !== 'ko';
   let eyes = blink ? 'closed' : 'open';
   if (mood === 'stern') eyes = blink ? 'closed' : 'half';
   if (mood === 'shout') eyes = 'wide';
@@ -354,7 +393,12 @@ function drawHead(ctx, o, id, t) {
   // nariz de botón con 4 agujeros
   shaded(ctx, ell(18, -28, 9, 8, 0, id + 590), EPAL.button, EPAL.buttonSh, 2.6, { k: 0.4, hl: (c) => hiDot(c, 14, -32, 3, 1.6, -0.4, 0.7) });
   ctx.fillStyle = INK;
-  for (const [hx, hy] of [[15.5, -30], [20.5, -30], [15.5, -25.5], [20.5, -25.5]]) {
+  for (const [hx, hy] of [
+    [15.5, -30],
+    [20.5, -30],
+    [15.5, -25.5],
+    [20.5, -25.5],
+  ]) {
     ctx.beginPath();
     ctx.arc(hx, hy, 1.4, 0, Math.PI * 2);
     ctx.fill();
@@ -425,20 +469,34 @@ export function drawCrow(ctx, x, y, s, o) {
   // cabeza
   shaded(ctx, ell(14, -10, 11, 10, 0, id + 3), EPAL.crow, EPAL.crowSh, 2.6, { k: 0.3 });
   // pico
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(22 - inf, -14 - inf);
-    c.lineTo(37 + inf, -9);
-    c.lineTo(22 - inf, -5 + inf);
-    c.closePath();
-  }, EPAL.beak, '#b06e1a', 2, { k: 0.15 });
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(22 - inf, -14 - inf);
+      c.lineTo(37 + inf, -9);
+      c.lineTo(22 - inf, -5 + inf);
+      c.closePath();
+    },
+    EPAL.beak,
+    '#b06e1a',
+    2,
+    { k: 0.15 }
+  );
   drawEye(ctx, 16, -13, 4.2, 6, o.eyes || 'open', o.look || [1, 0], id + 10, 1, t, EPAL.crow, 1.4);
   // casquito militar
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.ellipse(13, -18, 12 + inf, 7 + inf, -0.15, Math.PI, Math.PI * 2);
-    c.closePath();
-  }, EPAL.jacket, EPAL.jacketSh, 2.2, { k: 0.3 });
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.ellipse(13, -18, 12 + inf, 7 + inf, -0.15, Math.PI, Math.PI * 2);
+      c.closePath();
+    },
+    EPAL.jacket,
+    EPAL.jacketSh,
+    2.2,
+    { k: 0.3 }
+  );
   // ala delantera
   shaded(ctx, ell(-2, -4 - flap * 8, 15, 6.5, -0.4 - flap * 1.1, id + 4), EPAL.crow, EPAL.crowSh, 2.4, { k: 0.3 });
   // patitas
@@ -463,11 +521,12 @@ export function drawCob(ctx, x, y, s, id, rot = 0) {
   ctx.scale(s, s);
   shaded(ctx, ell(-4, 0, 13, 6, 0, id), EPAL.straw, EPAL.strawSh, 2.4, { k: 0.3 });
   ctx.fillStyle = EPAL.strawSh;
-  for (let i = -3; i <= 2; i++) for (const j of [-2, 2]) {
-    ctx.beginPath();
-    ctx.arc(-4 + i * 3.6, j * 1.3, 1, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  for (let i = -3; i <= 2; i++)
+    for (const j of [-2, 2]) {
+      ctx.beginPath();
+      ctx.arc(-4 + i * 3.6, j * 1.3, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
   // hojas
   shaded(ctx, ell(10, -3, 9, 3, -0.4, id + 1), '#8fae4a', '#5f7a2c', 2, { k: 0.15 });
   shaded(ctx, ell(10, 3, 9, 3, 0.4, id + 2), '#7f9a3c', '#5f7a2c', 2, { k: 0.15 });

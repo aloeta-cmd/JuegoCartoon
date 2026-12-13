@@ -92,14 +92,27 @@ export function drawVeleta(ctx, x, y, s, o = {}) {
   ctx.translate(x, y);
   ctx.scale(s, s);
   // mástil y cruz de los vientos
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.rect(-3 - inf, -96 - inf, 6 + inf * 2, 96 + inf * 2);
-  }, '#5b4a3a', '#3a2c20', 2.2, { k: 0.2 });
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.rect(-30 - inf, -52 - inf, 60 + inf * 2, 4 + inf * 2);
-  }, '#5b4a3a', null, 1.8);
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.rect(-3 - inf, -96 - inf, 6 + inf * 2, 96 + inf * 2);
+    },
+    '#5b4a3a',
+    '#3a2c20',
+    2.2,
+    { k: 0.2 }
+  );
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.rect(-30 - inf, -52 - inf, 60 + inf * 2, 4 + inf * 2);
+    },
+    '#5b4a3a',
+    null,
+    1.8
+  );
   ctx.fillStyle = INK;
   ctx.font = 'bold 11px Georgia, serif';
   ctx.textAlign = 'center';
@@ -114,20 +127,31 @@ export function drawVeleta(ctx, x, y, s, o = {}) {
   ctx.scale(sx < 0 ? Math.min(-0.12, sx) : Math.max(0.12, sx), 1);
   const tin = o.charge > 0 && Math.floor(t * 20) % 2 ? TPAL.tinHl : TPAL.tin;
   // cola en abanico
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(-10, 4);
-    c.quadraticCurveTo(-42 - inf, -30, -30 - inf, -44 - inf);
-    c.quadraticCurveTo(-22, -24, -16, -24);
-    c.quadraticCurveTo(-30, -44 - inf, -12, -50 - inf);
-    c.quadraticCurveTo(-8, -20, -2 + inf, 0);
-    c.closePath();
-  }, tin, TPAL.tinSh, 2.6, { k: 0.4 });
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(-10, 4);
+      c.quadraticCurveTo(-42 - inf, -30, -30 - inf, -44 - inf);
+      c.quadraticCurveTo(-22, -24, -16, -24);
+      c.quadraticCurveTo(-30, -44 - inf, -12, -50 - inf);
+      c.quadraticCurveTo(-8, -20, -2 + inf, 0);
+      c.closePath();
+    },
+    tin,
+    TPAL.tinSh,
+    2.6,
+    { k: 0.4 }
+  );
   // cuerpo
   shaded(ctx, ell(4, 2, 20, 14, -0.15, id + 2), tin, TPAL.tinSh, 2.8, { k: 0.6, hl: (c) => hiDot(c, -2, -4, 8, 3, -0.3, 0.5) });
   // remaches
   ctx.fillStyle = TPAL.tinSh;
-  for (const [rx, ry] of [[-6, 6], [6, 10], [14, 2]]) {
+  for (const [rx, ry] of [
+    [-6, 6],
+    [6, 10],
+    [14, 2],
+  ]) {
     ctx.beginPath();
     ctx.arc(rx, ry, 1.6, 0, Math.PI * 2);
     ctx.fill();
@@ -135,25 +159,39 @@ export function drawVeleta(ctx, x, y, s, o = {}) {
   // cuello y cabeza
   shaded(ctx, ell(20, -18, 10, 12, 0.2, id + 3), tin, TPAL.tinSh, 2.6, { k: 0.4 });
   // cresta roja
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(12, -28);
-    c.quadraticCurveTo(13, -40 - inf, 18, -33);
-    c.quadraticCurveTo(21, -43 - inf, 24, -33);
-    c.quadraticCurveTo(29, -40 - inf, 28, -26);
-    c.closePath();
-  }, '#c8442e', '#80261a', 2, { k: 0.2 });
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(12, -28);
+      c.quadraticCurveTo(13, -40 - inf, 18, -33);
+      c.quadraticCurveTo(21, -43 - inf, 24, -33);
+      c.quadraticCurveTo(29, -40 - inf, 28, -26);
+      c.closePath();
+    },
+    '#c8442e',
+    '#80261a',
+    2,
+    { k: 0.2 }
+  );
   // pico abierto (de él salen las flechas)
   const open = o.charge > 0 ? 5 : 1.5;
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(28, -22 - inf);
-    c.lineTo(40 + inf, -20 - open * 0.3);
-    c.lineTo(28, -18);
-    c.lineTo(38 + inf, -14 + open);
-    c.lineTo(27, -13 + inf);
-    c.closePath();
-  }, TPAL.gold, TPAL.goldSh, 1.8, { k: 0.2 });
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(28, -22 - inf);
+      c.lineTo(40 + inf, -20 - open * 0.3);
+      c.lineTo(28, -18);
+      c.lineTo(38 + inf, -14 + open);
+      c.lineTo(27, -13 + inf);
+      c.closePath();
+    },
+    TPAL.gold,
+    TPAL.goldSh,
+    1.8,
+    { k: 0.2 }
+  );
   // ojo de hojalata furioso
   drawEye(ctx, 21, -21, 5.5, 7, o.charge > 0 ? 'wide' : 'half', [1, 0.2], id + 4, 1, t, tin, 1.5);
   // patas
@@ -186,22 +224,35 @@ export function drawArrow(ctx, x, y, ang) {
   ctx.strokeStyle = TPAL.tin;
   ctx.lineWidth = 2;
   ctx.stroke();
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(18 + inf, 0);
-    c.lineTo(6 - inf, -7 - inf);
-    c.lineTo(8, 0);
-    c.lineTo(6 - inf, 7 + inf);
-    c.closePath();
-  }, TPAL.tin, TPAL.tinSh, 1.8, { k: 0.2 });
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(-14, 0);
-    c.lineTo(-22 - inf, -7 - inf);
-    c.lineTo(-18, 0);
-    c.lineTo(-22 - inf, 7 + inf);
-    c.closePath();
-  }, '#c8442e', null, 1.5);
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(18 + inf, 0);
+      c.lineTo(6 - inf, -7 - inf);
+      c.lineTo(8, 0);
+      c.lineTo(6 - inf, 7 + inf);
+      c.closePath();
+    },
+    TPAL.tin,
+    TPAL.tinSh,
+    1.8,
+    { k: 0.2 }
+  );
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(-14, 0);
+      c.lineTo(-22 - inf, -7 - inf);
+      c.lineTo(-18, 0);
+      c.lineTo(-22 - inf, 7 + inf);
+      c.closePath();
+    },
+    '#c8442e',
+    null,
+    1.5
+  );
   ctx.restore();
 }
 
@@ -215,17 +266,24 @@ export function drawMoth(ctx, x, y, s, o = {}) {
   if (o.rot) ctx.rotate(o.rot);
   const flap = Math.sin(t * 30) * 0.8;
   const wing = (dy, k, idd) =>
-    shaded(ctx, (c, inf) => {
-      c.save();
-      c.translate(-2, -6);
-      c.scale(1, k);
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.bezierCurveTo(-10 - inf, -28 - inf + dy, -34 - inf, -26 - inf + dy, -30 - inf, -6 + dy);
-      c.bezierCurveTo(-28, 4, -10, 8, 0, 0);
-      c.closePath();
-      c.restore();
-    }, TPAL.mothWing, TPAL.moth, 2, { k: 0.3 });
+    shaded(
+      ctx,
+      (c, inf) => {
+        c.save();
+        c.translate(-2, -6);
+        c.scale(1, k);
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.bezierCurveTo(-10 - inf, -28 - inf + dy, -34 - inf, -26 - inf + dy, -30 - inf, -6 + dy);
+        c.bezierCurveTo(-28, 4, -10, 8, 0, 0);
+        c.closePath();
+        c.restore();
+      },
+      TPAL.mothWing,
+      TPAL.moth,
+      2,
+      { k: 0.3 }
+    );
   wing(-2, 0.5 + flap * 0.5, id + 1);
   // cuerpo peludo con rayas
   shaded(ctx, ell(0, 0, 13, 9, 0.15, id + 2), TPAL.moth, TPAL.mothSh, 2.4, { k: 0.4 });
@@ -260,18 +318,25 @@ export function drawTicket(ctx, x, y, t, id = 1) {
   ctx.fill();
   ctx.restore();
   ctx.scale(Math.abs(sx) < 0.15 ? 0.15 * Math.sign(sx || 1) : sx, 1);
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    const w = 20 + inf;
-    const h = 12 + inf;
-    c.moveTo(-w, -h);
-    c.lineTo(w, -h);
-    c.arc(w, 0, 4, -Math.PI / 2, Math.PI / 2, true);
-    c.lineTo(w, h);
-    c.lineTo(-w, h);
-    c.arc(-w, 0, 4, Math.PI / 2, -Math.PI / 2, true);
-    c.closePath();
-  }, TPAL.gold, TPAL.goldSh, 2.4, { k: 0.3 });
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      const w = 20 + inf;
+      const h = 12 + inf;
+      c.moveTo(-w, -h);
+      c.lineTo(w, -h);
+      c.arc(w, 0, 4, -Math.PI / 2, Math.PI / 2, true);
+      c.lineTo(w, h);
+      c.lineTo(-w, h);
+      c.arc(-w, 0, 4, Math.PI / 2, -Math.PI / 2, true);
+      c.closePath();
+    },
+    TPAL.gold,
+    TPAL.goldSh,
+    2.4,
+    { k: 0.3 }
+  );
   ctx.setLineDash([2, 3]);
   ctx.strokeStyle = TPAL.goldSh;
   ctx.lineWidth = 1.4;
@@ -292,10 +357,17 @@ export function drawTicket(ctx, x, y, t, id = 1) {
 export function drawFarol(ctx, x, y, on, t, id = 1) {
   ctx.save();
   ctx.translate(x, y);
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.rect(-3 - inf, -86, 6 + inf * 2, 86 + inf);
-  }, '#3a3440', '#1e1a22', 2, { k: 0.2 });
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.rect(-3 - inf, -86, 6 + inf * 2, 86 + inf);
+    },
+    '#3a3440',
+    '#1e1a22',
+    2,
+    { k: 0.2 }
+  );
   shaded(ctx, ell(0, -2, 10, 4, 0, id), '#3a3440', null, 2);
   if (on) {
     ctx.save();
@@ -307,20 +379,34 @@ export function drawFarol(ctx, x, y, on, t, id = 1) {
     ctx.fillRect(-90, -190, 180, 180);
     ctx.restore();
   }
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(-12 - inf, -88 + inf);
-    c.lineTo(12 + inf, -88 + inf);
-    c.lineTo(9 + inf, -112 - inf);
-    c.lineTo(-9 - inf, -112 - inf);
-    c.closePath();
-  }, on ? TPAL.lamp : '#6a6270', on ? '#e7b84f' : '#4a4450', 2.4, { k: 0.3 });
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(-14 - inf, -112);
-    c.lineTo(0, -124 - inf);
-    c.lineTo(14 + inf, -112);
-    c.closePath();
-  }, '#3a3440', '#1e1a22', 2.2, { k: 0.2 });
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(-12 - inf, -88 + inf);
+      c.lineTo(12 + inf, -88 + inf);
+      c.lineTo(9 + inf, -112 - inf);
+      c.lineTo(-9 - inf, -112 - inf);
+      c.closePath();
+    },
+    on ? TPAL.lamp : '#6a6270',
+    on ? '#e7b84f' : '#4a4450',
+    2.4,
+    { k: 0.3 }
+  );
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(-14 - inf, -112);
+      c.lineTo(0, -124 - inf);
+      c.lineTo(14 + inf, -112);
+      c.closePath();
+    },
+    '#3a3440',
+    '#1e1a22',
+    2.2,
+    { k: 0.2 }
+  );
   ctx.restore();
 }

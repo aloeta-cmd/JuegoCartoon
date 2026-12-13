@@ -1,0 +1,42 @@
+name: Comprobaciones
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Formato
+        run: npm run format:check
+      - name: Pruebas unitarias
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Presupuesto de tamaño
+        run: npm run size
+      - name: Instalar Chromium
+        run: npx playwright-core install --with-deps chromium
+      - name: Prueba de humo (E2E)
+        run: npm run test:e2e

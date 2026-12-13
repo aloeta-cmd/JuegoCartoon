@@ -1,7 +1,7 @@
 // Escenario: la azotea frente a la Torre del Reloj de Villa Farolillo, al atardecer.
-import { mulberry32, inkBlob, jit, t24, INK } from '../engine/ink.js';
+import { mulberry32, inkBlob } from '../engine/ink.js';
 import { makeCanvas, wash, paperTexture, brushLine, paintedPoly } from './paint.js';
-import { W, H, GROUND, COL } from './consts.js';
+import { W, H, GROUND } from './consts.js';
 
 export class PlazaStage {
   constructor() {
@@ -40,8 +40,19 @@ export class PlazaStage {
       const col = ['#8a7f9e', '#7f7591', '#9a8aa0', '#6f7a92'][Math.floor(rnd() * 4)];
       const roof = rnd() < 0.6;
       const pts = roof
-        ? [[x, 400], [x, top], [x + w / 2, top - 30 - rnd() * 15], [x + w, top], [x + w, 400]]
-        : [[x, 400], [x, top], [x + w, top], [x + w, 400]];
+        ? [
+            [x, 400],
+            [x, top],
+            [x + w / 2, top - 30 - rnd() * 15],
+            [x + w, top],
+            [x + w, 400],
+          ]
+        : [
+            [x, 400],
+            [x, top],
+            [x + w, top],
+            [x + w, 400],
+          ];
       paintedPoly(g, rnd, pts, col, 1.6, 0.85, 'rgba(27,19,12,0.6)');
       // ventanas encendidas
       for (let wy = top + 14; wy < 390; wy += 22) {
@@ -52,15 +63,61 @@ export class PlazaStage {
           }
         }
       }
-      if (rnd() < 0.5) paintedPoly(g, rnd, [[x + w * 0.7, top + 4], [x + w * 0.7, top - 22], [x + w * 0.7 + 10, top - 22], [x + w * 0.7 + 10, top + 4]], '#6d4f4a', 1.4, 0.9, 'rgba(27,19,12,0.6)');
+      if (rnd() < 0.5)
+        paintedPoly(
+          g,
+          rnd,
+          [
+            [x + w * 0.7, top + 4],
+            [x + w * 0.7, top - 22],
+            [x + w * 0.7 + 10, top - 22],
+            [x + w * 0.7 + 10, top + 4],
+          ],
+          '#6d4f4a',
+          1.4,
+          0.9,
+          'rgba(27,19,12,0.6)'
+        );
       x += w - 4 + rnd() * 10;
     }
 
     // Torre del Reloj
     const tx = 120;
-    paintedPoly(g, rnd, [[tx - 45, 400], [tx - 45, 150], [tx + 45, 150], [tx + 45, 400]], '#a98e74', 2.5);
-    paintedPoly(g, rnd, [[tx - 55, 150], [tx, 70], [tx + 55, 150]], '#7a4a3a', 2.5);
-    paintedPoly(g, rnd, [[tx - 4, 70], [tx - 4, 40], [tx + 4, 40], [tx + 4, 70]], '#5c4033', 1.5);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [tx - 45, 400],
+        [tx - 45, 150],
+        [tx + 45, 150],
+        [tx + 45, 400],
+      ],
+      '#a98e74',
+      2.5
+    );
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [tx - 55, 150],
+        [tx, 70],
+        [tx + 55, 150],
+      ],
+      '#7a4a3a',
+      2.5
+    );
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [tx - 4, 70],
+        [tx - 4, 40],
+        [tx + 4, 40],
+        [tx + 4, 70],
+      ],
+      '#5c4033',
+      1.5
+    );
     g.fillStyle = '#f7ecd0';
     g.beginPath();
     g.arc(tx, 205, 30, 0, Math.PI * 2);
@@ -68,19 +125,67 @@ export class PlazaStage {
     brushLine(g, rnd, circlePts(tx, 205, 30, 24), 3);
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2;
-      brushLine(g, rnd, [[tx + Math.cos(a) * 24, 205 + Math.sin(a) * 24], [tx + Math.cos(a) * 28, 205 + Math.sin(a) * 28]], 2);
+      brushLine(
+        g,
+        rnd,
+        [
+          [tx + Math.cos(a) * 24, 205 + Math.sin(a) * 24],
+          [tx + Math.cos(a) * 28, 205 + Math.sin(a) * 28],
+        ],
+        2
+      );
     }
     // casi medianoche
-    brushLine(g, rnd, [[tx, 205], [tx - 2, 182]], 3.5);
-    brushLine(g, rnd, [[tx, 205], [tx + 4, 189]], 4.5);
-    for (let wy = 260; wy < 380; wy += 40) paintedPoly(g, rnd, [[tx - 10, wy], [tx - 10, wy + 24], [tx + 10, wy + 24], [tx + 10, wy]], '#f2c46d', 1.5);
+    brushLine(
+      g,
+      rnd,
+      [
+        [tx, 205],
+        [tx - 2, 182],
+      ],
+      3.5
+    );
+    brushLine(
+      g,
+      rnd,
+      [
+        [tx, 205],
+        [tx + 4, 189],
+      ],
+      4.5
+    );
+    for (let wy = 260; wy < 380; wy += 40)
+      paintedPoly(
+        g,
+        rnd,
+        [
+          [tx - 10, wy],
+          [tx - 10, wy + 24],
+          [tx + 10, wy + 24],
+          [tx + 10, wy],
+        ],
+        '#f2c46d',
+        1.5
+      );
 
     // bruma en el horizonte
     for (let i = 0; i < 8; i++) wash(g, rnd, rnd() * W, 395 + rnd() * 20, 140, 18, '#efe0bd', 0.15, 2);
 
     // ---- azotea en primer plano ----
     const fy = GROUND;
-    paintedPoly(g, rnd, [[-10, fy], [W + 10, fy], [W + 10, H + 10], [-10, H + 10]], '#a6503a', 0, 1);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [-10, fy],
+        [W + 10, fy],
+        [W + 10, H + 10],
+        [-10, H + 10],
+      ],
+      '#a6503a',
+      0,
+      1
+    );
     // tejas
     for (let row = 0; row < 5; row++) {
       const y = fy + 6 + row * 17;
@@ -96,15 +201,88 @@ export class PlazaStage {
       }
     }
     // cornisa
-    paintedPoly(g, rnd, [[-10, fy - 6], [W + 10, fy - 6], [W + 10, fy + 8], [-10, fy + 8]], '#d9b98c', 3);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [-10, fy - 6],
+        [W + 10, fy - 6],
+        [W + 10, fy + 8],
+        [-10, fy + 8],
+      ],
+      '#d9b98c',
+      3
+    );
     // chimeneas en los lados
-    paintedPoly(g, rnd, [[18, fy - 6], [18, fy - 70], [70, fy - 70], [70, fy - 6]], '#b4563c', 3);
-    paintedPoly(g, rnd, [[10, fy - 70], [10, fy - 84], [78, fy - 84], [78, fy - 70]], '#8c3f2b', 3);
-    paintedPoly(g, rnd, [[W - 80, fy - 6], [W - 80, fy - 56], [W - 34, fy - 56], [W - 34, fy - 6]], '#b4563c', 3);
-    paintedPoly(g, rnd, [[W - 88, fy - 56], [W - 88, fy - 68], [W - 26, fy - 68], [W - 26, fy - 56]], '#8c3f2b', 3);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [18, fy - 6],
+        [18, fy - 70],
+        [70, fy - 70],
+        [70, fy - 6],
+      ],
+      '#b4563c',
+      3
+    );
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [10, fy - 70],
+        [10, fy - 84],
+        [78, fy - 84],
+        [78, fy - 70],
+      ],
+      '#8c3f2b',
+      3
+    );
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [W - 80, fy - 6],
+        [W - 80, fy - 56],
+        [W - 34, fy - 56],
+        [W - 34, fy - 6],
+      ],
+      '#b4563c',
+      3
+    );
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [W - 88, fy - 56],
+        [W - 88, fy - 68],
+        [W - 26, fy - 68],
+        [W - 26, fy - 56],
+      ],
+      '#8c3f2b',
+      3
+    );
     for (let by = fy - 60; by < fy - 8; by += 12) {
-      brushLine(g, rnd, [[18, by], [70, by]], 1, 'rgba(27,19,12,0.5)');
-      brushLine(g, rnd, [[W - 80, by + 6], [W - 34, by + 6]], 1, 'rgba(27,19,12,0.5)');
+      brushLine(
+        g,
+        rnd,
+        [
+          [18, by],
+          [70, by],
+        ],
+        1,
+        'rgba(27,19,12,0.5)'
+      );
+      brushLine(
+        g,
+        rnd,
+        [
+          [W - 80, by + 6],
+          [W - 34, by + 6],
+        ],
+        1,
+        'rgba(27,19,12,0.5)'
+      );
     }
 
     paperTexture(g, W, H, 9, 20);

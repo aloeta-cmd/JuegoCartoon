@@ -28,13 +28,14 @@ function png(size, file) {
       let col = [0, 0, 0];
       for (const s of shapes) {
         let cov = 0;
-        for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) {
-          const X = (x + (sx + 0.5) / 3) / S;
-          const Y = (y + (sy + 0.5) / 3) / S;
-          const dx = (X - s.c[0]) / s.r[0];
-          const dy = (Y - s.c[1]) / s.r[1];
-          if (dx * dx + dy * dy <= 1) cov++;
-        }
+        for (let sy = 0; sy < 3; sy++)
+          for (let sx = 0; sx < 3; sx++) {
+            const X = (x + (sx + 0.5) / 3) / S;
+            const Y = (y + (sy + 0.5) / 3) / S;
+            const dx = (X - s.c[0]) / s.r[0];
+            const dy = (Y - s.c[1]) / s.r[1];
+            if (dx * dx + dy * dy <= 1) cov++;
+          }
         const a = (cov / 9) * (s.a ?? 1);
         col = col.map((v, i) => v * (1 - a) + s.col[i] * a);
       }
@@ -59,17 +60,13 @@ function png(size, file) {
   ihdr.writeUInt32BE(size, 4);
   ihdr[8] = 8;
   ihdr[9] = 2;
-  const out = Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', ihdr),
-    chunk('IDAT', deflateSync(raw)),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
+  const out = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
   writeFileSync(file, out);
 }
 
 function crc32(buf) {
-  let c, crc = 0xffffffff;
+  let c,
+    crc = 0xffffffff;
   for (let n = 0; n < buf.length; n++) {
     c = (crc ^ buf[n]) & 0xff;
     for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;

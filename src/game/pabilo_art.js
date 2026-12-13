@@ -140,28 +140,45 @@ function drawBody(ctx, id) {
     },
   });
   // pajarita
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(1, -29);
-    c.lineTo(-7 - inf, -33 - inf);
-    c.lineTo(-7 - inf, -25 + inf);
-    c.closePath();
-    c.moveTo(1, -29);
-    c.lineTo(9 + inf, -33 - inf);
-    c.lineTo(9 + inf, -25 + inf);
-    c.closePath();
-  }, BPAL.bow, BPAL.bowSh, 1.6, { k: 0.2 });
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(1, -29);
+      c.lineTo(-7 - inf, -33 - inf);
+      c.lineTo(-7 - inf, -25 + inf);
+      c.closePath();
+      c.moveTo(1, -29);
+      c.lineTo(9 + inf, -33 - inf);
+      c.lineTo(9 + inf, -25 + inf);
+      c.closePath();
+    },
+    BPAL.bow,
+    BPAL.bowSh,
+    1.6,
+    { k: 0.2 }
+  );
   shaded(ctx, ell(1, -29, 2.4, 2.4, 0, id + 3), BPAL.bow, BPAL.bowSh, 1.2, { k: 0.1 });
   // gotas de cera que se escurren
-  for (const [dx, len] of [[-12, 9], [12, 6]]) {
-    shaded(ctx, (c, inf) => {
-      c.beginPath();
-      c.moveTo(dx - 3 - inf, -33);
-      c.lineTo(dx - 2.5 - inf, -33 + len);
-      c.arc(dx, -33 + len, 2.5 + inf, Math.PI, 0, true);
-      c.lineTo(dx + 3 + inf, -33);
-      c.closePath();
-    }, BPAL.wax, BPAL.waxSh, 1.6, { k: 0.2 });
+  for (const [dx, len] of [
+    [-12, 9],
+    [12, 6],
+  ]) {
+    shaded(
+      ctx,
+      (c, inf) => {
+        c.beginPath();
+        c.moveTo(dx - 3 - inf, -33);
+        c.lineTo(dx - 2.5 - inf, -33 + len);
+        c.arc(dx, -33 + len, 2.5 + inf, Math.PI, 0, true);
+        c.lineTo(dx + 3 + inf, -33);
+        c.closePath();
+      },
+      BPAL.wax,
+      BPAL.waxSh,
+      1.6,
+      { k: 0.2 }
+    );
   }
 }
 
@@ -236,14 +253,20 @@ function drawHeadP(ctx, face, glow, id, t, p) {
   // visera verde de proyeccionista
   ctx.save();
   ctx.globalAlpha = 1;
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(-18 - inf, -12);
-    c.quadraticCurveTo(2, -18 - inf, 22 + inf, -12);
-    c.lineTo(34 + inf, -8 + inf);
-    c.quadraticCurveTo(10, -6 + inf, -18 - inf, -7 + inf);
-    c.closePath();
-  }, BPAL.visor, null, 2);
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(-18 - inf, -12);
+      c.quadraticCurveTo(2, -18 - inf, 22 + inf, -12);
+      c.lineTo(34 + inf, -8 + inf);
+      c.quadraticCurveTo(10, -6 + inf, -18 - inf, -7 + inf);
+      c.closePath();
+    },
+    BPAL.visor,
+    null,
+    2
+  );
   ctx.strokeStyle = BPAL.visorRim;
   ctx.lineWidth = 2;
   ctx.beginPath();

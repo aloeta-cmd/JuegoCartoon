@@ -6,83 +6,30 @@ import { mulberry32, cardText, INK } from '../engine/ink.js';
 import { makeCanvas, wash, paperTexture, brushLine, paintedPoly } from './paint.js';
 import { W, H, clamp, rand } from './consts.js';
 import { shaded } from './chispa_art.js';
+import DATA from '../content/shows/tejados.js';
+import { moth } from './enemy_moth.js';
 import { drawHollin, drawVeleta, drawArrow, drawMoth, drawTicket, drawFarol, TPAL } from './tejados_art.js';
 
-export const TEJADOS = {
-  id: 'tejados',
-  name: 'Los Tejados',
-  subtitle: 'Carrera de medianoche hasta el cine',
-  quoteWin: '¡Que alguien barra esas chimeneas!',
-  quoteLose: '¡Los tejados de noche no son para luciérnagas!',
-  headline: '¡CHISPA LLEGA A TIEMPO!',
-  progressLabel: 'Camino recorrido',
-  winCard: '¡A TIEMPO!',
-  song: 'run',
-  photo(ctx, x, y, s, t) {
-    drawHollin(ctx, x - 40 * s, y + 40 * s, s * 1.4, { t, hurt: true, id: 7400 });
-    drawMoth(ctx, x + 50 * s, y - 20 * s, s * 1.4, { t, id: 7450 });
-  },
-};
+export function photo(ctx, x, y, s, t) {
+  drawHollin(ctx, x - 40 * s, y + 40 * s, s * 1.4, { t, hurt: true, id: 7400 });
+  drawMoth(ctx, x + 50 * s, y - 20 * s, s * 1.4, { t, id: 7450 });
+}
 
 // ---------------------------------------------------------------------------
 // Geometría del nivel
 // ---------------------------------------------------------------------------
-const WORLD_W = 6900;
-const GOAL_X = 6640;
+const L = DATA.level;
+const WORLD_W = L.width;
+const GOAL_X = L.goalX;
 const PIT_Y = H + 60;
-
-// edificios: [x, ancho, altura del tejado, estilo]
-const BUILDINGS = [
-  [-40, 940, 420, 0],
-  [1020, 520, 380, 1],
-  [1780, 580, 440, 2],
-  [2360, 250, 340, 3],
-  [2770, 700, 410, 0],
-  [3560, 470, 450, 1],
-  [4110, 200, 400, 2],
-  [4420, 190, 360, 3],
-  [4710, 230, 320, 0],
-  [5030, 690, 420, 1],
-  [5960, 940, 400, 4], // azotea del cine
-];
-// chimeneas sólidas: [x, ancho, alto] (se apoyan en el tejado de debajo)
-const CHIMNEYS = [
-  [620, 46, 70],
-  [1250, 50, 80],
-  [2440, 48, 90],
-  [2980, 50, 74],
-  [3260, 50, 84],
-  [3780, 46, 60],
-  [5200, 50, 76],
-  [5450, 50, 70],
-];
-// tendederos (plataformas de un solo sentido): [x1, x2, y]
-const LINES = [
-  [1540, 1780, 372],
-  [3470, 3560, 380],
-  [5720, 5960, 384],
-];
-// chimeneas de las que salen hollines (índice de CHIMNEYS)
-const SPAWNERS = [1, 3, 4, 6, 7];
-// gallos veleta: [x]
-const VANES = [2140, 3920, 5600];
-// oleadas de polillas: [x de activación, número]
-const MOTH_WAVES = [
-  [2900, 3],
-  [4300, 4],
-  [5400, 4],
-  [6100, 3],
-];
-// entradas doradas
-const TICKETS = [
-  [968, 300],
-  [2466, 210],
-  [3515, 330],
-  [4368, 270],
-  [5840, 320],
-];
-// faroles de control
-const CHECKPOINTS = [2830, 5090];
+const BUILDINGS = L.buildings;
+const CHIMNEYS = L.chimneys;
+const LINES = L.lines;
+const SPAWNERS = L.spawners;
+const VANES = L.vanes;
+const MOTH_WAVES = L.mothWaves;
+const TICKETS = L.tickets;
+const CHECKPOINTS = L.checkpoints;
 
 function roofAt(x) {
   for (const b of BUILDINGS) if (x >= b[0] && x <= b[0] + b[1]) return b[2];
@@ -90,10 +37,7 @@ function roofAt(x) {
 }
 
 // sólidos: edificios + chimeneas como rectángulos {x, y (techo), w}
-const SOLIDS = [
-  ...BUILDINGS.map(([x, w, top]) => ({ x, w, y: top })),
-  ...CHIMNEYS.map(([x, w, h]) => ({ x, w, y: roofAt(x + w / 2) - h })),
-];
+const SOLIDS = [...BUILDINGS.map(([x, w, top]) => ({ x, w, y: top })), ...CHIMNEYS.map(([x, w, h]) => ({ x, w, y: roofAt(x + w / 2) - h }))];
 
 // ---------------------------------------------------------------------------
 // Escenario: cielo nocturno con luna y siluetas en paralaje
@@ -112,10 +56,17 @@ export class TejadosStage {
     for (let i = 0; i < 18; i++) wash(g, rnd, rnd() * W, rnd() * 300, 120, 30, '#5a5a8a', 0.12, 3);
     // luna dormilona
     wash(g, rnd, 760, 110, 120, 120, '#f6e7b0', 0.12, 3);
-    shaded(g, (cc, inf) => {
-      cc.beginPath();
-      cc.arc(760, 110, 52 + inf, 0, Math.PI * 2);
-    }, '#fbf0c4', '#e3cf8c', 3, { k: 1.2 });
+    shaded(
+      g,
+      (cc, inf) => {
+        cc.beginPath();
+        cc.arc(760, 110, 52 + inf, 0, Math.PI * 2);
+      },
+      '#fbf0c4',
+      '#e3cf8c',
+      3,
+      { k: 1.2 }
+    );
     g.strokeStyle = INK;
     g.lineWidth = 2.5;
     g.lineCap = 'round';
@@ -152,7 +103,10 @@ export class TejadosStage {
       ctx.fillStyle = `rgba(255,248,210,${0.35 + 0.6 * tw})`;
       ctx.fillRect(x, y, 2, 2);
     }
-    for (const [layer, k] of [[this.far, 0.12], [this.mid, 0.32]]) {
+    for (const [layer, k] of [
+      [this.far, 0.12],
+      [this.mid, 0.32],
+    ]) {
       const w = layer.width;
       let ox = -((this.camX * k) % w);
       for (; ox < W; ox += w) ctx.drawImage(layer, Math.round(ox), 0);
@@ -204,35 +158,149 @@ function paintBuildings() {
     const h = H - top + 40;
     const [c, g] = makeCanvas(Math.ceil(w), Math.ceil(h + 20));
     const base = facades[style];
-    paintedPoly(g, rnd, [[0, 14], [w, 14], [w, h + 20], [0, h + 20]], base, 3, 1);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [0, 14],
+        [w, 14],
+        [w, h + 20],
+        [0, h + 20],
+      ],
+      base,
+      3,
+      1
+    );
     // ladrillos o franjas
     for (let y = 34; y < h; y += 18)
-      for (let bx = (y / 18) % 2 ? 0 : 20; bx < w; bx += 40) if (rnd() < 0.25) brushLine(g, rnd, [[bx, y], [bx + 22, y]], 1.2, 'rgba(27,19,12,0.25)');
+      for (let bx = (y / 18) % 2 ? 0 : 20; bx < w; bx += 40)
+        if (rnd() < 0.25)
+          brushLine(
+            g,
+            rnd,
+            [
+              [bx, y],
+              [bx + 22, y],
+            ],
+            1.2,
+            'rgba(27,19,12,0.25)'
+          );
     // ventanas
     for (let y = 50; y < h - 20; y += 70)
       for (let wx = 30; wx < w - 50; wx += 80) {
         const lit = rnd() < 0.45;
-        paintedPoly(g, rnd, [[wx, y], [wx + 30, y], [wx + 30, y + 40], [wx, y + 40]], lit ? '#ffd77a' : '#2c2a44', 2.2, 1);
-        brushLine(g, rnd, [[wx + 15, y], [wx + 15, y + 40]], 1.6);
-        brushLine(g, rnd, [[wx, y + 20], [wx + 30, y + 20]], 1.6);
+        paintedPoly(
+          g,
+          rnd,
+          [
+            [wx, y],
+            [wx + 30, y],
+            [wx + 30, y + 40],
+            [wx, y + 40],
+          ],
+          lit ? '#ffd77a' : '#2c2a44',
+          2.2,
+          1
+        );
+        brushLine(
+          g,
+          rnd,
+          [
+            [wx + 15, y],
+            [wx + 15, y + 40],
+          ],
+          1.6
+        );
+        brushLine(
+          g,
+          rnd,
+          [
+            [wx, y + 20],
+            [wx + 30, y + 20],
+          ],
+          1.6
+        );
         if (lit && rnd() < 0.3) wash(g, rnd, wx + 15, y + 26, 9, 9, '#3a2418', 0.7, 2); // alguien se asoma
       }
     // cornisa
-    paintedPoly(g, rnd, [[-4, 0], [w + 4, 0], [w + 4, 16], [-4, 16]], style === 4 ? '#c8442e' : '#5b4a3a', 2.6, 1);
-    brushLine(g, rnd, [[0, 16], [w, 16]], 2.5);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [-4, 0],
+        [w + 4, 0],
+        [w + 4, 16],
+        [-4, 16],
+      ],
+      style === 4 ? '#c8442e' : '#5b4a3a',
+      2.6,
+      1
+    );
+    brushLine(
+      g,
+      rnd,
+      [
+        [0, 16],
+        [w, 16],
+      ],
+      2.5
+    );
     // tubo de desagüe
     if (style !== 4) {
       const px = w - 18;
-      brushLine(g, rnd, [[px, 16], [px, h]], 4, '#4a4a55');
+      brushLine(
+        g,
+        rnd,
+        [
+          [px, 16],
+          [px, h],
+        ],
+        4,
+        '#4a4a55'
+      );
     }
     paperTexture(g, c.width, c.height, 51 + style, 14);
     return { c, x, top };
   });
   const chim = CHIMNEYS.map(([x, w, hh]) => {
     const [c, g] = makeCanvas(w + 10, hh + 10);
-    paintedPoly(g, rnd, [[5, 10], [w + 5, 10], [w + 5, hh + 10], [5, hh + 10]], TPAL.brick, 2.4, 1);
-    for (let y = 20; y < hh; y += 10) brushLine(g, rnd, [[6, y], [w + 4, y]], 1, 'rgba(27,19,12,0.35)');
-    paintedPoly(g, rnd, [[0, 0], [w + 10, 0], [w + 10, 12], [0, 12]], TPAL.brickSh, 2.4, 1);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [5, 10],
+        [w + 5, 10],
+        [w + 5, hh + 10],
+        [5, hh + 10],
+      ],
+      TPAL.brick,
+      2.4,
+      1
+    );
+    for (let y = 20; y < hh; y += 10)
+      brushLine(
+        g,
+        rnd,
+        [
+          [6, y],
+          [w + 4, y],
+        ],
+        1,
+        'rgba(27,19,12,0.35)'
+      );
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [0, 0],
+        [w + 10, 0],
+        [w + 10, 12],
+        [0, 12],
+      ],
+      TPAL.brickSh,
+      2.4,
+      1
+    );
     return { c, x: x - 5, y: roofAt(x + w / 2) - hh - 10 };
   });
   return { out, chim };
@@ -382,51 +450,49 @@ export class TejadosLevel {
       g.audio.setIntensity(phase - 1);
     }
     for (const p of g.players) {
-
-    // caída a la calle
-    if (p.y > PIT_Y && !p.dead) {
-      g.audio.sfx('lose');
-      p.hurt();
-      if (!p.dead) {
-        const mate = g.players.find((q) => q !== p && !q.dead && q.onGround);
-        p.vx = 0;
-        p.vy = 0;
-        p.onGround = true;
-        if (mate) {
-          p.x = mate.x;
-          p.y = mate.y;
-        } else {
-          p.x = this.check;
-          p.y = roofAt(this.check) - 2;
-          g.camX = clamp(this.check - 360, 0, WORLD_W - W);
+      // caída a la calle
+      if (p.y > PIT_Y && !p.dead) {
+        g.audio.sfx('lose');
+        p.hurt();
+        if (!p.dead) {
+          const mate = g.players.find((q) => q !== p && !q.dead && q.onGround);
+          p.vx = 0;
+          p.vy = 0;
+          p.onGround = true;
+          if (mate) {
+            p.x = mate.x;
+            p.y = mate.y;
+          } else {
+            p.x = this.check;
+            p.y = roofAt(this.check) - 2;
+            g.camX = clamp(this.check - 360, 0, WORLD_W - W);
+          }
+          g.fx.word(p.x, p.y - 90, '¡UPS!', '#fff6c8', 30);
         }
-        g.fx.word(p.x, p.y - 90, '¡UPS!', '#fff6c8', 30);
       }
-    }
-    if (p.dead && p.y > PIT_Y + 400) p.vy = 0;
+      if (p.dead && p.y > PIT_Y + 400) p.vy = 0;
 
-    // faroles
-    CHECKPOINTS.forEach((cx, i) => {
-      if (!this.checkOn[i] && p.x > cx && !p.dead) {
-        this.checkOn[i] = true;
-        this.check = cx + 10;
-        g.audio.sfx('select');
-        g.fx.word(cx, roofAt(cx) - 150, '¡FAROL ENCENDIDO!', '#fff0a8', 24);
+      // faroles
+      CHECKPOINTS.forEach((cx, i) => {
+        if (!this.checkOn[i] && p.x > cx && !p.dead) {
+          this.checkOn[i] = true;
+          this.check = cx + 10;
+          g.audio.sfx('select');
+          g.fx.word(cx, roofAt(cx) - 150, '¡FAROL ENCENDIDO!', '#fff0a8', 24);
+        }
+      });
+
+      // entradas
+      for (const tk of this.tickets) {
+        if (tk.got || p.dead) continue;
+        const [cx, cy] = p.center();
+        if (Math.hypot(cx - tk.x, cy - tk.y) < 34) {
+          tk.got = true;
+          g.audio.sfx('fanfare');
+          g.fx.word(tk.x, tk.y - 30, `¡ENTRADA ${this.tickets.filter((t) => t.got).length}/${TICKETS.length}!`, TPAL.gold, 24);
+          g.fx.ring(tk.x, tk.y, TPAL.gold);
+        }
       }
-    });
-
-    // entradas
-    for (const tk of this.tickets) {
-      if (tk.got || p.dead) continue;
-      const [cx, cy] = p.center();
-      if (Math.hypot(cx - tk.x, cy - tk.y) < 34) {
-        tk.got = true;
-        g.audio.sfx('fanfare');
-        g.fx.word(tk.x, tk.y - 30, `¡ENTRADA ${this.tickets.filter((t) => t.got).length}/${TICKETS.length}!`, TPAL.gold, 24);
-        g.fx.ring(tk.x, tk.y, TPAL.gold);
-      }
-    }
-
     }
 
     const view0 = g.camX;
@@ -491,7 +557,16 @@ export class TejadosLevel {
         const cx = a + ((b - a) * (i + 1)) / 4;
         const cy = ly + lineSag(cx, a, b);
         const sw = Math.sin(this.t * 2 + i) * 3;
-        paintedPolyLive(ctx, [[cx - 14, cy], [cx + 14, cy], [cx + 12 + sw, cy + 30], [cx - 12 + sw, cy + 28]], cols[(i + a) % 4]);
+        paintedPolyLive(
+          ctx,
+          [
+            [cx - 14, cy],
+            [cx + 14, cy],
+            [cx + 12 + sw, cy + 30],
+            [cx - 12 + sw, cy + 28],
+          ],
+          cols[(i + a) % 4]
+        );
       }
     }
     // edificios y chimeneas
@@ -518,14 +593,27 @@ export class TejadosLevel {
       ctx.save();
       ctx.translate(460, 420);
       ctx.rotate(-0.04);
-      shaded(ctx, (c, inf) => {
-        c.beginPath();
-        c.rect(-4 - inf, -70, 8 + inf * 2, 70);
-      }, '#7a5a3a', null, 2);
-      shaded(ctx, (c, inf) => {
-        c.beginPath();
-        c.rect(-80 - inf, -118 - inf, 160 + inf * 2, 52 + inf * 2);
-      }, '#d9b98a', '#a8865a', 2.6, { k: 0.3 });
+      shaded(
+        ctx,
+        (c, inf) => {
+          c.beginPath();
+          c.rect(-4 - inf, -70, 8 + inf * 2, 70);
+        },
+        '#7a5a3a',
+        null,
+        2
+      );
+      shaded(
+        ctx,
+        (c, inf) => {
+          c.beginPath();
+          c.rect(-80 - inf, -118 - inf, 160 + inf * 2, 52 + inf * 2);
+        },
+        '#d9b98a',
+        '#a8865a',
+        2.6,
+        { k: 0.3 }
+      );
       ctx.fillStyle = INK;
       ctx.font = 'bold 15px Georgia, serif';
       ctx.textAlign = 'center';
@@ -551,10 +639,17 @@ export class TejadosLevel {
       ctx.lineTo(lx, -120);
       ctx.stroke();
     }
-    shaded(ctx, (c, inf) => {
-      c.beginPath();
-      c.rect(-190 - inf, -230 - inf, 380 + inf * 2, 110 + inf * 2);
-    }, '#2c1f3a', '#1c1428', 4, { k: 0.4 });
+    shaded(
+      ctx,
+      (c, inf) => {
+        c.beginPath();
+        c.rect(-190 - inf, -230 - inf, 380 + inf * 2, 110 + inf * 2);
+      },
+      '#2c1f3a',
+      '#1c1428',
+      4,
+      { k: 0.4 }
+    );
     for (let i = 0; i < 18; i++) {
       const bx = -176 + (i % 9) * 44;
       const by = i < 9 ? -220 : -130;
@@ -620,7 +715,19 @@ function paintedPolyLive(ctx, pts, fill) {
 function hollin(x, y, spawner) {
   // b.fy = pies; b.y = centro del cuerpo (para las colisiones)
   return {
-    kind: 'hollin', x, y: y - 30, fy: y, vx: 0, vy: -520, r: 20, hp: 3, persist: true, t: 0, id: (Math.random() * 1e4) | 0, air: true, hopCd: 0.5,
+    kind: 'hollin',
+    x,
+    y: y - 30,
+    fy: y,
+    vx: 0,
+    vy: -520,
+    r: 20,
+    hp: 3,
+    persist: true,
+    t: 0,
+    id: (Math.random() * 1e4) | 0,
+    air: true,
+    hopCd: 0.5,
     update(b, dt, g) {
       b.t += dt;
       const p = g.player;
@@ -669,7 +776,20 @@ function hollin(x, y, spawner) {
 function vane(v) {
   const top = roofAt(v.x);
   return {
-    kind: 'vane', x: v.x, y: top - 110, baseY: top, vx: 0, vy: 0, r: 30, hp: 14, persist: true, t: 0, cd: 1.6, charge: 0, ang: 1, id: v.x,
+    kind: 'vane',
+    x: v.x,
+    y: top - 110,
+    baseY: top,
+    vx: 0,
+    vy: 0,
+    r: 30,
+    hp: 14,
+    persist: true,
+    t: 0,
+    cd: 1.6,
+    charge: 0,
+    ang: 1,
+    id: v.x,
     update(b, dt, g) {
       b.t += dt;
       const p = g.player;
@@ -715,7 +835,13 @@ function vane(v) {
 
 function arrow(x, y, a) {
   return {
-    kind: 'arrow', x, y, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, r: 9, t: 0,
+    kind: 'arrow',
+    x,
+    y,
+    vx: Math.cos(a) * 430,
+    vy: Math.sin(a) * 430,
+    r: 9,
+    t: 0,
     update(b, dt, g) {
       b.t += dt;
       b.x += b.vx * dt;
@@ -728,49 +854,6 @@ function arrow(x, y, a) {
     },
     draw(ctx, b) {
       drawArrow(ctx, b.x, b.y, Math.atan2(b.vy, b.vx));
-    },
-  };
-}
-
-export function moth(x, y, delay) {
-  return {
-    kind: 'moth', x, y, vx: -150, vy: 0, r: 16, hp: 2, persist: true, t: -delay, y0: y, state: 'fly', id: (Math.random() * 1e4) | 0,
-    update(b, dt, g) {
-      b.t += dt;
-      if (b.t < 0) return false;
-      const p = g.player;
-      if (b.state === 'fly') {
-        b.x += b.vx * dt;
-        b.y = b.y0 + Math.sin(b.t * 3) * 40;
-        if (Math.abs(b.x - p.x) < 220 && b.t > 0.8 && Math.random() < dt * 1.4) {
-          b.state = 'dive';
-          const [px, py] = p.center();
-          const a = Math.atan2(py - b.y, px - b.x);
-          b.vx = Math.cos(a) * 380;
-          b.vy = Math.sin(a) * 380;
-          g.audio.sfx('dash');
-        }
-      } else {
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
-        if (b.y > 520) b.vy = -Math.abs(b.vy);
-      }
-      return b.x < g.camX - 80 || b.y < -80;
-    },
-    draw(ctx, b) {
-      if (b.t < 0) return;
-      const dive = b.state === 'dive';
-      drawMoth(ctx, b.x, b.y, 1.1, { t: b.t + b.id, flip: b.vx < 0 ? -1 : 1, dive, rot: dive ? Math.atan2(b.vy, Math.abs(b.vx)) * 0.6 : 0, id: 9900 + (b.id % 30) * 10 });
-    },
-    onDeath(g, b) {
-      g.level.kills++;
-      g.fx.word(b.x, b.y - 30, '¡PFF!', '#d9cbe4', 22);
-      for (let i = 0; i < 5; i++) g.fx.puff(b.x + rand(-10, 10), b.y + rand(-10, 10), 6, 'rgba(217,203,228,0.9)');
-    },
-    onAbsorb(g, b) {
-      b.hp = 0;
-      b.dead = true;
-      b.onDeath(g, b);
     },
   };
 }

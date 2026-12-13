@@ -3,30 +3,15 @@ import { cardText, inkPoly, starburst, inkBlob, INK } from '../engine/ink.js';
 import { W, H } from './consts.js';
 import { drawMenuList, wrapText, tapList } from './ui.js';
 import { save } from './save.js';
+import { grade } from './grade.js';
 
-export function grade(r) {
-  const timeP = r.time <= 110 ? 3 : r.time <= 150 ? 2 : r.time <= 200 ? 1 : 0;
-  const hitP = r.hits === 0 ? 3 : r.hits === 1 ? 2 : r.hits === 2 ? 1 : 0;
-  let flashP = r.flashes >= 8 ? 3 : r.flashes >= 4 ? 2 : r.flashes >= 1 ? 1 : 0;
-  if (r.tickets != null) {
-    // nivel de correr: cuentan las entradas doradas y el tiempo es más largo
-    flashP = r.tickets >= r.ticketsMax ? 3 : r.tickets >= 3 ? 2 : r.tickets >= 1 ? 1 : 0;
-    const tP = r.time <= 55 ? 3 : r.time <= 80 ? 2 : r.time <= 120 ? 1 : 0;
-    const total = tP + (r.hits === 0 ? 3 : r.hits === 1 ? 2 : r.hits === 2 ? 1 : 0) + flashP;
-    return total >= 8 ? { stars: 3, word: '¡SENSACIONAL!', total } : total >= 6 ? { stars: 2, word: '¡NOTABLE!', total } : total >= 4 ? { stars: 1, word: 'APROBADO', total } : { stars: 0, word: 'FLOJITO', total };
-  }
-  const total = timeP + hitP + flashP;
-  if (total >= 8) return { stars: 3, word: '¡SENSACIONAL!', total };
-  if (total >= 6) return { stars: 2, word: '¡NOTABLE!', total };
-  if (total >= 4) return { stars: 1, word: 'APROBADO', total };
-  return { stars: 0, word: 'FLOJITO', total };
-}
+export { grade };
 
 export class Results {
   constructor(app, r) {
     this.app = app;
     this.r = r;
-    this.g = grade(r.coop ? { ...r, hits: Math.floor(r.hits / 2) } : r);
+    this.g = grade(r, r.boss.grading?.time);
     this.t = 0;
     this.sel = 0;
     this.newBest = save.record(r.boss.id, this.g, r.time);
@@ -90,7 +75,18 @@ export class Results {
     const y0 = 20;
     const w = 720;
     const h = 420;
-    inkPoly(ctx, [[x0, y0], [x0 + w, y0 + 4], [x0 + w - 4, y0 + h], [x0 + 3, y0 + h - 3]], '#efe3c6', 3, 7000);
+    inkPoly(
+      ctx,
+      [
+        [x0, y0],
+        [x0 + w, y0 + 4],
+        [x0 + w - 4, y0 + h],
+        [x0 + 3, y0 + h - 3],
+      ],
+      '#efe3c6',
+      3,
+      7000
+    );
     ctx.fillStyle = '#2a1d12';
     ctx.textAlign = 'center';
     ctx.font = 'bold 34px Georgia, serif';
@@ -144,7 +140,9 @@ export class Results {
     ctx.textAlign = 'left';
     ctx.font = 'bold 20px Georgia, serif';
     const mm = Math.floor(r.time / 60);
-    const ss = Math.floor(r.time % 60).toString().padStart(2, '0');
+    const ss = Math.floor(r.time % 60)
+      .toString()
+      .padStart(2, '0');
     const lines = [
       ['Tiempo en escena', `${mm}:${ss}`],
       ['Golpes recibidos', `${r.hits}`],
@@ -186,7 +184,14 @@ export class Results {
     ctx.font = '11px Georgia, serif';
     ctx.fillStyle = '#5a4a38';
     ctx.textAlign = 'left';
-    wrapText(ctx, 'Los vecinos salieron a la plaza con paraguas al revés para recoger la última gota. El Cine de Villa Farolillo anuncia nuevas funciones: el Sargento Espantajo y la misteriosa Madame Polilla.', x0 + 30, y0 + h - 34, w - 60, 13);
+    wrapText(
+      ctx,
+      'Los vecinos salieron a la plaza con paraguas al revés para recoger la última gota. El Cine de Villa Farolillo anuncia nuevas funciones: el Sargento Espantajo y la misteriosa Madame Polilla.',
+      x0 + 30,
+      y0 + h - 34,
+      w - 60,
+      13
+    );
   }
 }
 

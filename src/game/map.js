@@ -231,7 +231,17 @@ export class TownMap {
     ctx.stroke();
     const wave = Math.sin(t * 6 + i) * 4;
     const flagCol = !s.ready || locked(s) ? '#8d8070' : rec?.cleared ? '#e3b23c' : '#c8442e';
-    inkPoly(ctx, [[mx, my - 62], [mx + 38, my - 54 + wave], [mx, my - 42]], flagCol, 2.5, 7800 + i);
+    inkPoly(
+      ctx,
+      [
+        [mx, my - 62],
+        [mx + 38, my - 54 + wave],
+        [mx, my - 42],
+      ],
+      flagCol,
+      2.5,
+      7800 + i
+    );
     cardText(ctx, String(s.num), mx + 14, my - 52 + wave * 0.5, 14, '#fff6c8', INK, 'center', 7810 + i);
     // medallón con la nota
     if (rec?.cleared) {
@@ -245,7 +255,18 @@ export class TownMap {
       // candado de estreno
       ctx.save();
       ctx.translate(x, y - 70);
-      inkPoly(ctx, [[-60, -14], [60, -14], [60, 12], [-60, 12]], '#2c1f3a', 2.5, 7860 + i);
+      inkPoly(
+        ctx,
+        [
+          [-60, -14],
+          [60, -14],
+          [60, 12],
+          [-60, 12],
+        ],
+        '#2c1f3a',
+        2.5,
+        7860 + i
+      );
       ctx.font = 'bold 13px Georgia, serif';
       ctx.fillStyle = '#f2c46d';
       ctx.textAlign = 'center';
@@ -257,7 +278,18 @@ export class TownMap {
       ctx.save();
       ctx.translate(x, y - 64);
       ctx.rotate(-0.08);
-      inkPoly(ctx, [[-62, -14], [62, -16], [60, 12], [-60, 14]], '#b98c5c', 2.5, 7850 + i);
+      inkPoly(
+        ctx,
+        [
+          [-62, -14],
+          [62, -16],
+          [60, 12],
+          [-60, 14],
+        ],
+        '#b98c5c',
+        2.5,
+        7850 + i
+      );
       ctx.font = 'bold 14px Georgia, serif';
       ctx.fillStyle = INK;
       ctx.textAlign = 'center';
@@ -266,7 +298,17 @@ export class TownMap {
     }
     if (on) {
       // guante que señala
-      inkPoly(ctx, [[x - 14, y - 112 + bob], [x + 14, y - 112 + bob], [x, y - 92 + bob]], '#e3b23c', 3, 7870);
+      inkPoly(
+        ctx,
+        [
+          [x - 14, y - 112 + bob],
+          [x + 14, y - 112 + bob],
+          [x, y - 92 + bob],
+        ],
+        '#e3b23c',
+        3,
+        7870
+      );
     }
   }
 
@@ -283,7 +325,13 @@ export class TownMap {
     if (rec?.cleared && rec.time) line += `   ·   mejor tiempo ${fmt(rec.time)}`;
     ctx.fillText(line, W / 2, H - 50);
     const touch = this.app.input.usingTouch;
-    const hint = !s.ready ? 'Próximamente en este cine' : locked(s) ? 'Supera las tres funciones para desbloquear el gran final' : touch ? 'Toca para entrar' : 'Intro / A para entrar  ·  ◂ ▸ para caminar';
+    const hint = !s.ready
+      ? 'Próximamente en este cine'
+      : locked(s)
+        ? 'Supera las tres funciones para desbloquear el gran final'
+        : touch
+          ? 'Toca para entrar'
+          : 'Intro / A para entrar  ·  ◂ ▸ para caminar';
     if (Math.floor(t * 2) % 2 === 0 || !s.ready) cardText(ctx, hint, W / 2, H - 24, 15, '#fff6c8', INK, 'center', 7920);
     if (this.msgT > 0) {
       starburst(ctx, W / 2, H / 2 - 30, 90, 14, '#e3b23c', 7930, t);
@@ -315,9 +363,44 @@ export function drawStar(ctx, x, y, r, fill, id) {
 
 function drawBanner(ctx, text, cx, cy) {
   const w = 380;
-  inkPoly(ctx, [[cx - w / 2 - 30, cy - 8], [cx - w / 2, cy - 22], [cx - w / 2, cy + 26], [cx - w / 2 - 30, cy + 34], [cx - w / 2 - 14, cy + 12]], '#8a2a1c', 2.5, 7700);
-  inkPoly(ctx, [[cx + w / 2 + 30, cy - 8], [cx + w / 2, cy - 22], [cx + w / 2, cy + 26], [cx + w / 2 + 30, cy + 34], [cx + w / 2 + 14, cy + 12]], '#8a2a1c', 2.5, 7701);
-  inkPoly(ctx, [[cx - w / 2, cy - 26], [cx + w / 2, cy - 26], [cx + w / 2, cy + 22], [cx - w / 2, cy + 22]], '#c8442e', 3, 7702);
+  inkPoly(
+    ctx,
+    [
+      [cx - w / 2 - 30, cy - 8],
+      [cx - w / 2, cy - 22],
+      [cx - w / 2, cy + 26],
+      [cx - w / 2 - 30, cy + 34],
+      [cx - w / 2 - 14, cy + 12],
+    ],
+    '#8a2a1c',
+    2.5,
+    7700
+  );
+  inkPoly(
+    ctx,
+    [
+      [cx + w / 2 + 30, cy - 8],
+      [cx + w / 2, cy - 22],
+      [cx + w / 2, cy + 26],
+      [cx + w / 2 + 30, cy + 34],
+      [cx + w / 2 + 14, cy + 12],
+    ],
+    '#8a2a1c',
+    2.5,
+    7701
+  );
+  inkPoly(
+    ctx,
+    [
+      [cx - w / 2, cy - 26],
+      [cx + w / 2, cy - 26],
+      [cx + w / 2, cy + 22],
+      [cx - w / 2, cy + 22],
+    ],
+    '#c8442e',
+    3,
+    7702
+  );
   cardText(ctx, text, cx, cy, 34, '#f3e6c4', INK, 'center', 7710);
 }
 
@@ -400,7 +483,22 @@ function paintMap() {
   // praderas y colinas
   for (let i = 0; i < 26; i++) wash(g, rnd, rnd() * W, 120 + rnd() * 380, 70 + rnd() * 80, 40 + rnd() * 40, i % 3 ? '#a9b77a' : '#93a865', 0.22, 3);
   // colina del cine
-  paintedPoly(g, rnd, [[650, 260], [720, 190], [800, 160], [900, 170], [960, 210], [960, 290], [650, 290]], '#8fa06a', 2, 0.85);
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [650, 260],
+      [720, 190],
+      [800, 160],
+      [900, 170],
+      [960, 210],
+      [960, 290],
+      [650, 290],
+    ],
+    '#8fa06a',
+    2,
+    0.85
+  );
   // río
   g.save();
   g.lineCap = 'round';
@@ -430,12 +528,37 @@ function paintMap() {
   g.stroke();
   g.restore();
   // puentes donde el sendero cruza el río
-  for (const [bx, by, rot] of [[548, 330, -0.2], [655, 255, -1.25]]) {
+  for (const [bx, by, rot] of [
+    [548, 330, -0.2],
+    [655, 255, -1.25],
+  ]) {
     g.save();
     g.translate(bx, by);
     g.rotate(rot);
-    paintedPoly(g, rnd, [[-28, -16], [28, -16], [28, 16], [-28, 16]], '#b98c5c', 2.5, 1);
-    for (let k = -20; k <= 20; k += 10) brushLine(g, rnd, [[k, -16], [k, 16]], 1.2, 'rgba(27,19,12,0.6)');
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [-28, -16],
+        [28, -16],
+        [28, 16],
+        [-28, 16],
+      ],
+      '#b98c5c',
+      2.5,
+      1
+    );
+    for (let k = -20; k <= 20; k += 10)
+      brushLine(
+        g,
+        rnd,
+        [
+          [k, -16],
+          [k, 16],
+        ],
+        1.2,
+        'rgba(27,19,12,0.6)'
+      );
     g.restore();
   }
   // bosquecillos
@@ -448,28 +571,171 @@ function paintMap() {
   }
 
   // 1 · Plaza del Reloj
-  paintedPoly(g, rnd, [[110, 360], [290, 360], [270, 392], [130, 392]], '#c9b48e', 2, 1);
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [110, 360],
+      [290, 360],
+      [270, 392],
+      [130, 392],
+    ],
+    '#c9b48e',
+    2,
+    1
+  );
   house(g, rnd, 120, 350, 44, 50, '#c97a5a');
   house(g, rnd, 236, 352, 46, 44, '#7d97b8');
-  paintedPoly(g, rnd, [[172, 352], [172, 236], [208, 236], [208, 352]], '#d8c19a', 2.5, 1);
-  paintedPoly(g, rnd, [[166, 238], [190, 200], [214, 238]], '#7a3a2a', 2.5, 1);
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [172, 352],
+      [172, 236],
+      [208, 236],
+      [208, 352],
+    ],
+    '#d8c19a',
+    2.5,
+    1
+  );
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [166, 238],
+      [190, 200],
+      [214, 238],
+    ],
+    '#7a3a2a',
+    2.5,
+    1
+  );
   // 2 · Granja y maizal
-  for (let r = 0; r < 4; r++) for (let k = 0; k < 7; k++) brushLine(g, rnd, [[360 + k * 13 + r * 4, 470 + r * 10], [362 + k * 13 + r * 4, 452 + r * 10]], 2.4, r % 2 ? '#6f8236' : '#8a9a4a');
-  paintedPoly(g, rnd, [[370, 430], [370, 390], [400, 372], [430, 390], [430, 430]], '#b2462f', 2.5, 1);
-  paintedPoly(g, rnd, [[392, 430], [392, 408], [408, 408], [408, 430]], '#6b2c1e', 2, 1);
-  paintedPoly(g, rnd, [[478, 430], [482, 392], [490, 392], [494, 430]], '#c9b38c', 2, 1);
+  for (let r = 0; r < 4; r++)
+    for (let k = 0; k < 7; k++)
+      brushLine(
+        g,
+        rnd,
+        [
+          [360 + k * 13 + r * 4, 470 + r * 10],
+          [362 + k * 13 + r * 4, 452 + r * 10],
+        ],
+        2.4,
+        r % 2 ? '#6f8236' : '#8a9a4a'
+      );
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [370, 430],
+      [370, 390],
+      [400, 372],
+      [430, 390],
+      [430, 430],
+    ],
+    '#b2462f',
+    2.5,
+    1
+  );
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [392, 430],
+      [392, 408],
+      [408, 408],
+      [408, 430],
+    ],
+    '#6b2c1e',
+    2,
+    1
+  );
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [478, 430],
+      [482, 392],
+      [490, 392],
+      [494, 430],
+    ],
+    '#c9b38c',
+    2,
+    1
+  );
   // 3 · Los Tejados (fila de casas con chimeneas)
   for (let k = 0; k < 5; k++) {
     const hx = 572 + k * 26;
     const hy = 288 - (k % 2) * 10;
     house(g, rnd, hx, hy, 26, 34 + (k % 3) * 6, ['#c97a5a', '#9a6a8e', '#7d97b8', '#c9a24e', '#b55a4a'][k]);
-    paintedPoly(g, rnd, [[hx + 15, hy - 40 - (k % 3) * 6], [hx + 15, hy - 52 - (k % 3) * 6], [hx + 21, hy - 52 - (k % 3) * 6], [hx + 21, hy - 40 - (k % 3) * 6]], '#7a3a2a', 1.5, 1);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [hx + 15, hy - 40 - (k % 3) * 6],
+        [hx + 15, hy - 52 - (k % 3) * 6],
+        [hx + 21, hy - 52 - (k % 3) * 6],
+        [hx + 21, hy - 40 - (k % 3) * 6],
+      ],
+      '#7a3a2a',
+      1.5,
+      1
+    );
   }
   // 4 · Cine Gran Farolillo
-  paintedPoly(g, rnd, [[770, 210], [770, 140], [882, 140], [882, 210]], '#8a3a46', 3, 1);
-  paintedPoly(g, rnd, [[810, 140], [810, 92], [842, 80], [842, 140]], '#6a2a36', 2.5, 1);
-  paintedPoly(g, rnd, [[766, 140], [886, 140], [880, 112], [772, 112]], '#2c1f3a', 2.5, 1);
-  paintedPoly(g, rnd, [[812, 210], [812, 180], [840, 180], [840, 210]], '#3a2410', 2, 1);
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [770, 210],
+      [770, 140],
+      [882, 140],
+      [882, 210],
+    ],
+    '#8a3a46',
+    3,
+    1
+  );
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [810, 140],
+      [810, 92],
+      [842, 80],
+      [842, 140],
+    ],
+    '#6a2a36',
+    2.5,
+    1
+  );
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [766, 140],
+      [886, 140],
+      [880, 112],
+      [772, 112],
+    ],
+    '#2c1f3a',
+    2.5,
+    1
+  );
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [812, 210],
+      [812, 180],
+      [840, 180],
+      [840, 210],
+    ],
+    '#3a2410',
+    2,
+    1
+  );
   wash(g, rnd, 904, 70, 18, 18, '#fbf1c0', 0.8, 3); // luna
   // rosa de los vientos con una luciérnaga por norte
   compass(g, rnd, 80, 470);
@@ -489,7 +755,16 @@ function paintMap() {
 }
 
 function tree(g, rnd, x, y, r) {
-  brushLine(g, rnd, [[x, y], [x, y - r * 0.8]], 2.4, '#5a3a22');
+  brushLine(
+    g,
+    rnd,
+    [
+      [x, y],
+      [x, y - r * 0.8],
+    ],
+    2.4,
+    '#5a3a22'
+  );
   wash(g, rnd, x, y - r * 1.2, r, r * 0.9, '#5f7a3c', 0.7, 3);
   g.strokeStyle = 'rgba(27,19,12,0.7)';
   g.lineWidth = 1.5;
@@ -499,9 +774,44 @@ function tree(g, rnd, x, y, r) {
 }
 
 function house(g, rnd, x, y, w, h, col) {
-  paintedPoly(g, rnd, [[x, y], [x, y - h * 0.6], [x + w, y - h * 0.6], [x + w, y]], '#e8d6b0', 2, 1);
-  paintedPoly(g, rnd, [[x - 3, y - h * 0.6], [x + w / 2, y - h], [x + w + 3, y - h * 0.6]], col, 2, 1);
-  paintedPoly(g, rnd, [[x + w * 0.4, y], [x + w * 0.4, y - h * 0.3], [x + w * 0.62, y - h * 0.3], [x + w * 0.62, y]], '#6b4a2a', 1.5, 1);
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [x, y],
+      [x, y - h * 0.6],
+      [x + w, y - h * 0.6],
+      [x + w, y],
+    ],
+    '#e8d6b0',
+    2,
+    1
+  );
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [x - 3, y - h * 0.6],
+      [x + w / 2, y - h],
+      [x + w + 3, y - h * 0.6],
+    ],
+    col,
+    2,
+    1
+  );
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [x + w * 0.4, y],
+      [x + w * 0.4, y - h * 0.3],
+      [x + w * 0.62, y - h * 0.3],
+      [x + w * 0.62, y],
+    ],
+    '#6b4a2a',
+    1.5,
+    1
+  );
 }
 
 function compass(g, rnd, x, y) {
@@ -514,7 +824,19 @@ function compass(g, rnd, x, y) {
   g.stroke();
   for (let i = 0; i < 4; i++) {
     g.rotate(Math.PI / 2);
-    paintedPoly(g, rnd, [[0, -40], [7, -7], [0, 0], [-7, -7]], i === 3 ? '#c8442e' : '#efe0bd', 1.6, 1);
+    paintedPoly(
+      g,
+      rnd,
+      [
+        [0, -40],
+        [7, -7],
+        [0, 0],
+        [-7, -7],
+      ],
+      i === 3 ? '#c8442e' : '#efe0bd',
+      1.6,
+      1
+    );
   }
   g.restore();
   g.fillStyle = INK;

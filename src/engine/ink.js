@@ -60,7 +60,7 @@ export function stroke(ctx, pts, w, color = INK, id = 1, taper = 0.75, wob = 0.8
     dy /= len;
     const t = i / (n - 1);
     const prof = 1 - taper * Math.pow(Math.abs(t * 2 - 1), 2);
-    const hw = (w * 0.5) * prof * (1 + 0.25 * jit(id + i * 13));
+    const hw = w * 0.5 * prof * (1 + 0.25 * jit(id + i * 13));
     const jx = jit(id + i * 31) * wob * boil.amount;
     const jy = jit(id + i * 37) * wob * boil.amount;
     left.push([pts[i][0] - dy * hw + jx, pts[i][1] + dx * hw + jy]);
@@ -103,7 +103,7 @@ export function blobPath(ctx, x, y, rx, ry, id = 1, wob = 1, rot = 0, n = 18) {
   const c = Math.cos(rot);
   const s = Math.sin(rot);
   for (let i = 0; i <= n; i++) {
-    const a = (i % n) / n * Math.PI * 2;
+    const a = ((i % n) / n) * Math.PI * 2;
     const k = 1 + jit(id + (i % n) * 17) * 0.025 * wob * boil.amount;
     const px = Math.cos(a) * rx * k;
     const py = Math.sin(a) * ry * k;

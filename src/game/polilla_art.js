@@ -115,7 +115,12 @@ function drawWings(ctx, flap, glow, torn, id, t) {
         c.stroke();
         c.strokeStyle = 'rgba(90,60,110,0.45)';
         c.lineWidth = 1.6;
-        for (const [ex, ey] of [[150, -90], [170, -40], [110, -100], [90, 10]]) {
+        for (const [ex, ey] of [
+          [150, -90],
+          [170, -40],
+          [110, -100],
+          [90, 10],
+        ]) {
           c.beginPath();
           c.moveTo(8, 4);
           c.quadraticCurveTo(ex * 0.5, ey * 0.3, ex, ey);
@@ -204,36 +209,53 @@ function drawHead(ctx, mood, o, id, t) {
   // flequillo de pelusa
   for (let i = 0; i < 6; i++) shaded(ctx, ell(hx - 30 + i * 12, hy - 34 - Math.sin((i / 5) * Math.PI) * 5, 9, 7, 0, id + 60 + i), PPAL.face, PPAL.faceSh, 2, { k: 0.3 });
   // tiara
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(hx - 22 - inf, hy - 36);
-    c.lineTo(hx - 12, hy - 50 - inf);
-    c.lineTo(hx - 4, hy - 42);
-    c.lineTo(hx, hy - 60 - inf);
-    c.lineTo(hx + 4, hy - 42);
-    c.lineTo(hx + 12, hy - 50 - inf);
-    c.lineTo(hx + 22 + inf, hy - 36);
-    c.closePath();
-  }, PPAL.gold, PPAL.goldSh, 2.4, { k: 0.3 });
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(hx - 22 - inf, hy - 36);
+      c.lineTo(hx - 12, hy - 50 - inf);
+      c.lineTo(hx - 4, hy - 42);
+      c.lineTo(hx, hy - 60 - inf);
+      c.lineTo(hx + 4, hy - 42);
+      c.lineTo(hx + 12, hy - 50 - inf);
+      c.lineTo(hx + 22 + inf, hy - 36);
+      c.closePath();
+    },
+    PPAL.gold,
+    PPAL.goldSh,
+    2.4,
+    { k: 0.3 }
+  );
   ctx.fillStyle = '#9fe3f0';
   ctx.beginPath();
   ctx.arc(hx, hy - 50, 4, 0, Math.PI * 2);
   ctx.fill();
 
   // antifaz de mascarada
-  shaded(ctx, (c, inf) => {
-    c.beginPath();
-    c.moveTo(hx - 44 - inf, hy - 14);
-    c.quadraticCurveTo(hx - 26, hy - 30 - inf, hx - 4, hy - 16);
-    c.quadraticCurveTo(hx + 18, hy - 30 - inf, hx + 40 + inf, hy - 16);
-    c.quadraticCurveTo(hx + 34, hy + 10 + inf, hx + 14, hy + 6);
-    c.quadraticCurveTo(hx - 4, hy - 2, hx - 22, hy + 8 + inf);
-    c.quadraticCurveTo(hx - 42, hy + 8, hx - 44 - inf, hy - 14);
-    c.closePath();
-  }, PPAL.mask, null, 2);
+  shaded(
+    ctx,
+    (c, inf) => {
+      c.beginPath();
+      c.moveTo(hx - 44 - inf, hy - 14);
+      c.quadraticCurveTo(hx - 26, hy - 30 - inf, hx - 4, hy - 16);
+      c.quadraticCurveTo(hx + 18, hy - 30 - inf, hx + 40 + inf, hy - 16);
+      c.quadraticCurveTo(hx + 34, hy + 10 + inf, hx + 14, hy + 6);
+      c.quadraticCurveTo(hx - 4, hy - 2, hx - 22, hy + 8 + inf);
+      c.quadraticCurveTo(hx - 42, hy + 8, hx - 44 - inf, hy - 14);
+      c.closePath();
+    },
+    PPAL.mask,
+    null,
+    2
+  );
   // brillitos del antifaz
   ctx.fillStyle = PPAL.gold;
-  for (const [sx, sy] of [[-38, -12], [32, -14], [-4, -12]]) {
+  for (const [sx, sy] of [
+    [-38, -12],
+    [32, -14],
+    [-4, -12],
+  ]) {
     ctx.beginPath();
     ctx.arc(hx + sx, hy + sy, 1.8, 0, Math.PI * 2);
     ctx.fill();
@@ -258,7 +280,10 @@ function drawHead(ctx, mood, o, id, t) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.2;
   ctx.lineCap = 'round';
-  for (const [ex, side] of [[hx - 20, -1], [hx + 16, 1]]) {
+  for (const [ex, side] of [
+    [hx - 20, -1],
+    [hx + 16, 1],
+  ]) {
     for (let i = 0; i < 3; i++) {
       const a = -Math.PI / 2 + side * (0.5 + i * 0.35);
       ctx.beginPath();
@@ -269,7 +294,10 @@ function drawHead(ctx, mood, o, id, t) {
   }
   // cejas finísimas de diva
   const browUp = mood === 'angry' ? -2 : mood === 'diva' || mood === 'sing' ? -8 : -5;
-  for (const [ex, side] of [[hx - 20, -1], [hx + 16, 1]]) {
+  for (const [ex, side] of [
+    [hx - 20, -1],
+    [hx + 16, 1],
+  ]) {
     stroke(ctx, quad(ex - 12 * side * -1, hy - 28 + (mood === 'angry' ? (side === -1 ? 4 : -2) : 0), ex, hy - 34 + browUp, ex + 12 * side, hy - 28, 6), 2.6, INK, id + 80 + side, 0.6, 0.2);
   }
   // nariz respingona
@@ -330,20 +358,41 @@ function drawArmPair(ctx, arms, layer, id, t) {
     // brazos de abajo (cuerpo)
     L =
       arms === 'conduct'
-        ? [[[-26, 30], [-74, 6 + sw * 10], -14, 'point', Math.PI], [[30, 30], [76, 2 - sw * 10], 14, 'point', 0]]
+        ? [
+            [[-26, 30], [-74, 6 + sw * 10], -14, 'point', Math.PI],
+            [[30, 30], [76, 2 - sw * 10], 14, 'point', 0],
+          ]
         : arms === 'faint'
-          ? [[[-26, 30], [-60, 70], -10, 'open', 2.2], [[30, 30], [70, 68], 10, 'open', 0.9]]
-          : [[[-26, 30], [-50, 66], -12, 'fist', 2.0], [[30, 30], [56, 64], 12, 'fist', 1.1]];
+          ? [
+              [[-26, 30], [-60, 70], -10, 'open', 2.2],
+              [[30, 30], [70, 68], 10, 'open', 0.9],
+            ]
+          : [
+              [[-26, 30], [-50, 66], -12, 'fist', 2.0],
+              [[30, 30], [56, 64], 12, 'fist', 1.1],
+            ];
   } else {
     L =
       arms === 'reach'
-        ? [[[-30, -6], [-110, -20 + sw * 6], -20, 'grab', Math.PI], [[30, -6], [96, -40], 20, 'open', -0.4]]
+        ? [
+            [[-30, -6], [-110, -20 + sw * 6], -20, 'grab', Math.PI],
+            [[30, -6], [96, -40], 20, 'open', -0.4],
+          ]
         : arms === 'clasp'
-          ? [[[-30, -6], [-12, 22], -24, 'open', -0.3], [[30, -6], [10, 24], 24, 'open', Math.PI + 0.3]]
+          ? [
+              [[-30, -6], [-12, 22], -24, 'open', -0.3],
+              [[30, -6], [10, 24], 24, 'open', Math.PI + 0.3],
+            ]
           : arms === 'faint'
-            ? [[[-30, -6], [-24, -70], -30, 'open', -1.6], [[30, -6], [80, 10], 14, 'open', 0.3]]
+            ? [
+                [[-30, -6], [-24, -70], -30, 'open', -1.6],
+                [[30, -6], [80, 10], 14, 'open', 0.3],
+              ]
             : // pose: impertinentes ante los ojos y abanico
-              [[[-30, -6], [-56, -60], -26, 'fist', -1.2], [[30, -6], [82, -26 + sw * 6], 18, 'fist', -0.6]];
+              [
+                [[-30, -6], [-56, -60], -26, 'fist', -1.2],
+                [[30, -6], [82, -26 + sw * 6], 18, 'fist', -0.6],
+              ];
   }
   for (const [[sx, sy], [hx, hy], bend, kind, ang] of L) {
     hoseLimb(ctx, sx, sy, hx, hy, bend, 7, id + 90 + sx, PPAL.glove);

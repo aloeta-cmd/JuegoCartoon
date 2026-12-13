@@ -10,7 +10,7 @@ const DEF = {
   quality: 'auto', // auto | alta | baja
 };
 
-let data = { ...DEF };
+const data = { ...DEF };
 try {
   Object.assign(data, JSON.parse(localStorage.getItem(KEY) || '{}'));
 } catch {

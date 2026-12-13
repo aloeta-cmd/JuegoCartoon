@@ -4,65 +4,31 @@
 // F3: se parte en dos nubecillas que rebotan por la pantalla.
 import { inkBlob, stroke, jit, INK } from '../engine/ink.js';
 import { drawNubarrona } from './nubarrona_art.js';
-import { W, H, GROUND, COL, clamp, rand, lerp } from './consts.js';
+import { W, GROUND, clamp, rand, lerp } from './consts.js';
+import { BossBase } from './boss_base.js';
+import { fan, aim, lob, curtain } from '../engine/patterns.js';
+import DATA from '../content/shows/nubarrona.js';
 
-const LUMPS = [
-  [-92, 12, 52], [-50, -30, 60], [12, -48, 66], [74, -24, 58],
-  [104, 22, 44], [52, 40, 54], [-22, 44, 58], [0, 6, 70],
-];
+// foto para la Gaceta
+export function photo(ctx, x, y, s, t) {
+  drawNubarrona(ctx, x, y, s, { t, mouth: 0.6, mood: 'ko', hat: true, look: [0, 0], id: 7100 });
+}
 
-export const NUBARRONA = {
-  id: 'nubarrona',
-  headline: '¡CHISPA DESPEJA LA TORMENTA!',
-  progressLabel: 'Tormenta despejada',
-  song: 'boss1',
-  photo(ctx, x, y, s, t) {
-    drawNubarrona(ctx, x, y, s, { t, mouth: 0.6, mood: 'ko', hat: true, look: [0, 0], id: 7100 });
-  },
-  name: 'Doña Nubarrona',
-  subtitle: 'La tormenta de la Plaza del Reloj',
-  quoteWin: '¡Se me ha corrido el rímel de tanto llover!',
-  quoteLose: '¡Ja! ¡Vuelve cuando no te dé miedo mojarte, bichito!',
-};
-
-export class Nubarrona {
+export class Nubarrona extends BossBase {
   constructor(game) {
-    this.game = game;
-    this.maxHp = 900;
-    this.hp = this.maxHp;
-    this.phase = 1;
+    super(game, DATA);
     this.x = 700;
     this.y = -180;
     this.home = [700, 165];
-    this.t = 0;
-    this.mouth = 0;
     this.squeeze = 0;
     this.arms = 'rest';
-    this.hitFlash = 0;
-    this.invuln = true;
-    this.co = null;
-    this.wait = 0;
-    this.hazards = [];
     this.minis = null; // fase 3
-    this.ko = false;
-    this.koT = 0;
-    this.done = false;
-    this.lastAttack = '';
     this.queue = [];
     this.blink = 0;
   }
 
-  get progress() {
-    return 1 - this.hp / this.maxHp;
-  }
-
-  start() {
-    this.run(this.intro());
-  }
-
   run(gen) {
-    this.co = gen;
-    this.wait = 0;
+    super.run(gen);
     this.arms = 'rest';
     this.puffUp = 0;
   }
@@ -80,39 +46,14 @@ export class Nubarrona {
 
   // ---------------- Lógica ----------------
   update(dt) {
-    this.t += dt;
-    this.hitFlash = Math.max(0, this.hitFlash - dt * 8);
-    this.mouth = Math.max(0, this.mouth - dt * 2);
+    this.tick(dt);
     this.squeeze = Math.max(0, this.squeeze - dt * 1.5);
 
     if (this.ko) {
       this.updateKo(dt);
       return;
     }
-
-    // corutina de ataques
-    if (this.game.started) {
-      this.wait -= dt;
-      let guard = 0;
-      while (this.wait <= 0 && guard++ < 50) {
-        if (!this.co) this.co = this.nextAttack();
-        const co = this.co;
-        const r = co.next();
-        if (r.done) {
-          if (this.co === co) this.co = null;
-        } else this.wait += r.value || 0;
-      }
-    } else if (this.co) {
-      // intro antes de empezar la pelea
-      this.wait -= dt;
-      while (this.wait <= 0 && this.co) {
-        const co = this.co;
-        const r = co.next();
-        if (r.done) {
-          if (this.co === co) this.co = null;
-        } else this.wait += r.value || 0;
-      }
-    }
+    this.stepScript(dt);
 
     // flotar
     if (this.phase < 3) {
@@ -123,26 +64,6 @@ export class Nubarrona {
     }
 
     this.updateHazards(dt);
-  }
-
-  nextAttack() {
-    const p = this.phase;
-    const pick = (opts) => {
-      let a;
-      do a = opts[Math.floor(Math.random() * opts.length)];
-      while (a === this.lastAttack && opts.length > 1 && Math.random() < 0.8);
-      this.lastAttack = a;
-      return a;
-    };
-    if (p === 1) {
-      const a = pick(['drizzle', 'drizzle', 'downpour', 'bouncers']);
-      return a === 'drizzle' ? this.atkDrizzle(3, 300) : a === 'downpour' ? this.atkDownpour() : this.atkBouncers();
-    }
-    if (p === 2) {
-      const a = pick(['bolts', 'hail', 'bolts', 'drizzle']);
-      return a === 'bolts' ? this.atkBolts() : a === 'hail' ? this.atkHail() : this.atkDrizzle(4, 360);
-    }
-    return this.atkMinis();
   }
 
   *moveTo(x, y, time) {
@@ -162,7 +83,7 @@ export class Nubarrona {
   }
 
   // ---- F1: llovizna en abanico ----
-  *atkDrizzle(volleys, speed) {
+  *atkDrizzle(volleys, speed, n = 5) {
     const g = this.game;
     yield* this.moveTo(rand(560, 820), rand(130, 190), 0.6);
     for (let v = 0; v < volleys; v++) {
@@ -172,12 +93,7 @@ export class Nubarrona {
       this.mouth = 1;
       const [mx, my] = this.mouthPos();
       const [px, py] = g.player.center();
-      const base = Math.atan2(py - my, px - mx);
-      const n = this.phase === 1 ? 5 : 6;
-      for (let i = 0; i < n; i++) {
-        const a = base + (i - (n - 1) / 2) * 0.16;
-        g.bullets.push({ kind: 'drop', x: mx, y: my, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, r: 10, grav: 160 });
-      }
+      fan(mx, my, aim(mx, my, px, py), n, 0.16, speed, (x, y, vx, vy) => g.bullets.push({ kind: 'drop', x, y, vx, vy, r: 10, grav: 160 }));
       g.audio.sfx('drop');
       yield 0.55;
     }
@@ -191,14 +107,10 @@ export class Nubarrona {
     yield* this.moveTo(480, 110, 0.8);
     this.arms = 'wring';
     const cols = 14;
-    const step = W / cols;
     let gap = Math.floor(rand(2, cols - 4));
     for (let row = 0; row < 6; row++) {
       this.squeeze = 1;
-      for (let c = 0; c < cols; c++) {
-        if (c >= gap && c < gap + 3) continue;
-        g.bullets.push({ kind: 'drop', x: step * (c + 0.5) + rand(-6, 6), y: 120 + rand(-10, 10), vx: 0, vy: 210, r: 9, grav: 60 });
-      }
+      curtain(W, cols, gap, 3, (x) => g.bullets.push({ kind: 'drop', x: x + rand(-6, 6), y: 120 + rand(-10, 10), vx: 0, vy: 210, r: 9, grav: 60 }));
       g.audio.sfx('drop');
       gap = clamp(gap + Math.floor(rand(-3, 4)), 0, cols - 3);
       yield 0.62;
@@ -217,9 +129,7 @@ export class Nubarrona {
       const [px] = g.player.center();
       const tx = clamp(px + rand(-120, 120), 60, W - 60);
       const [mx, my] = this.mouthPos();
-      const tFlight = 1.0;
-      const vx = (tx - mx) / tFlight;
-      const vy = (GROUND - 16 - my - 0.5 * 700 * tFlight * tFlight) / tFlight;
+      const [vx, vy] = lob(mx, my, tx, GROUND - 16, 1.0, 700);
       g.bullets.push({ kind: 'bigdrop', x: mx, y: my, vx, vy, r: 16, grav: 700, onGround: 'split' });
       g.audio.sfx('drop');
       yield 0.75;
@@ -323,7 +233,7 @@ export class Nubarrona {
       this.arms = 'up';
       for (let i = 0; i < 12; i++) {
         this.squeeze = 1;
-        this.x += (i % 2 ? 6 : -6);
+        this.x += i % 2 ? 6 : -6;
         yield 0.05;
       }
       g.setDark(0.35);
@@ -356,7 +266,6 @@ export class Nubarrona {
 
   updateHazards(dt) {
     const g = this.game;
-    const p = g.player;
     for (let i = this.hazards.length - 1; i >= 0; i--) {
       const h = this.hazards[i];
       if (h.warn > 0) {
@@ -392,37 +301,8 @@ export class Nubarrona {
     ];
   }
 
-  aimPoint(fx, fy) {
-    const t = this.targets();
-    if (!t.length) return null;
-    let best = t[0];
-    let bd = Infinity;
-    for (const c of t) {
-      const d = Math.hypot(c[0] - fx, c[1] - fy);
-      if (d < bd) {
-        bd = d;
-        best = c;
-      }
-    }
-    return best;
-  }
-
-  hit(x, y, r) {
-    if (this.ko || this.y < 0) return false;
-    for (const c of this.targets()) {
-      if (Math.hypot(c[0] - x, c[1] - y) < c[2] + r) return true;
-    }
-    return false;
-  }
-
-  damage(n) {
-    if (this.invuln || this.ko) return;
-    this.hp = Math.max(0, this.hp - n);
-    this.hitFlash = 1;
-    this.game.audio.sfx('hit');
-    if (this.hp <= 0) return this.knockout();
-    if (this.phase === 1 && this.hp <= 600) this.run(this.transition(2));
-    else if (this.phase === 2 && this.hp <= 300) this.run(this.transition(3));
+  hittable() {
+    return !this.ko && this.y >= 0;
   }
 
   knockout() {

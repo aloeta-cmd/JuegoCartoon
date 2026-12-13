@@ -7,74 +7,43 @@ import { INK, jit } from '../engine/ink.js';
 import { W, GROUND, clamp, rand, lerp } from './consts.js';
 import { drawEspantajo, drawCrow, drawCob, drawPopcorn, strawTuft, EPAL } from './espantajo_art.js';
 import { shaded, ell } from './chispa_art.js';
+import { BossBase } from './boss_base.js';
+import { ring, lob, heights } from '../engine/patterns.js';
+import DATA from '../content/shows/espantajo.js';
 
-export const ESPANTAJO = {
-  id: 'espantajo',
-  name: 'Sargento Espantajo',
-  subtitle: 'La instrucción del Maizal',
-  quoteWin: '¡Rompan filas! Me retiro a la reserva...',
-  quoteLose: '¡Media vuelta, recluta! ¡A pelar mazorcas!',
-  headline: '¡CHISPA DESBANDA AL SARGENTO!',
-  progressLabel: 'Instrucción superada',
-  song: 'boss2',
-  winCard: '¡ROMPAN FILAS!',
-  photo(ctx, x, y, s, t) {
-    ctx.save();
-    ctx.translate(x, y + 70 * s);
-    ctx.scale(-1, 1);
-    drawEspantajo(ctx, 0, 0, s * 0.62, { t, pose: 'slump', mood: 'ko', id: 7300, cap: true });
-    ctx.restore();
-  },
-};
+// foto para la Gaceta
+export function photo(ctx, x, y, s, t) {
+  ctx.save();
+  ctx.translate(x, y + 70 * s);
+  ctx.scale(-1, 1);
+  drawEspantajo(ctx, 0, 0, s * 0.62, { t, pose: 'slump', mood: 'ko', id: 7300, cap: true });
+  ctx.restore();
+}
 
 const S = 0.92;
 
-export class Espantajo {
+export class Espantajo extends BossBase {
   constructor(game) {
-    this.game = game;
-    this.maxHp = 1000;
-    this.hp = this.maxHp;
-    this.phase = 1;
+    super(game, DATA);
     this.x = 770;
     this.y = GROUND + 260; // entra desde abajo, como brotando del maizal
     this.face = -1;
-    this.t = 0;
     this.pose = 'idle';
     this.poseK = 0;
     this.mood = 'stern';
-    this.mouth = 0;
     this.spin = 0;
     this.crow = true;
     this.jacket = true;
-    this.hitFlash = 0;
-    this.invuln = true;
-    this.co = null;
-    this.wait = 0;
-    this.hazards = [];
-    this.ko = false;
-    this.koT = 0;
-    this.done = false;
-    this.last = '';
-    this.bubble = null;
-  }
-
-  get progress() {
-    return 1 - this.hp / this.maxHp;
-  }
-
-  start() {
-    this.run(this.intro());
-  }
-
-  run(gen) {
-    this.co = gen;
-    this.wait = 0;
-    this.pose = 'idle';
-    this.spin = 0;
   }
 
   say(text, dur = 0.8) {
-    this.bubble = { text, t: dur };
+    super.say(text, dur);
+  }
+
+  run(gen) {
+    super.run(gen);
+    this.pose = 'idle';
+    this.spin = 0;
   }
 
   *intro() {
@@ -94,46 +63,9 @@ export class Espantajo {
 
   // ---------------- Lógica ----------------
   update(dt) {
-    this.t += dt;
-    this.hitFlash = Math.max(0, this.hitFlash - dt * 8);
-    this.mouth = Math.max(0, this.mouth - dt * 2.5);
-    if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
+    this.tick(dt, 2.5);
     if (this.ko) return this.updateKo(dt);
-
-    if (this.co || this.game.started) {
-      this.wait -= dt;
-      let guard = 0;
-      while (this.wait <= 0 && guard++ < 50) {
-        if (!this.co) {
-          if (!this.game.started) break;
-          this.co = this.nextAttack();
-        }
-        const co = this.co;
-        const r = co.next();
-        if (r.done) {
-          if (this.co === co) this.co = null;
-        } else this.wait += r.value || 0;
-      }
-    }
-  }
-
-  nextAttack() {
-    const pick = (opts) => {
-      let a;
-      do a = opts[Math.floor(Math.random() * opts.length)];
-      while (a === this.last && Math.random() < 0.75);
-      this.last = a;
-      return a;
-    };
-    if (this.phase === 1) {
-      const a = pick(['cobs', 'drill', 'cobs']);
-      return a === 'cobs' ? this.atkCobs(3, 1.0) : this.atkDrill(4);
-    }
-    if (this.phase === 2) {
-      const a = pick(['crows', 'cobs', 'crows', 'drill']);
-      return a === 'crows' ? this.atkCrows() : a === 'cobs' ? this.atkCobs(4, 0.85) : this.atkDrill(5);
-    }
-    return this.atkHops();
+    this.stepScript(dt);
   }
 
   // posición en el mundo de un punto local del dibujo
@@ -157,10 +89,8 @@ export class Espantajo {
       yield* this.animPose('throw', 0.28, 6);
       const [hx, hy] = this.world(110, -200);
       const tx = clamp(g.player.x + rand(-70, 70), 40, W - 40);
-      const T = 0.95;
       const grav = 900;
-      const vx = (tx - hx) / T;
-      const vy = (GROUND - 10 - hy - 0.5 * grav * T * T) / T;
+      const [vx, vy] = lob(hx, hy, tx, GROUND - 10, 0.95, grav);
       g.bullets.push(cob(hx, hy, vx, vy, grav, this.phase >= 2 ? 6 : 5));
       g.audio.sfx('rocket');
       this.mouth = 0.6;
@@ -180,10 +110,9 @@ export class Espantajo {
     g.audio.sfx('warn');
     yield 0.7;
     const words = ['¡UN!', '¡DOS!', '¡UN!', '¡DOS!', '¡AR!'];
-    let prev = Math.random() < 0.5;
+    const hs = heights(n);
     for (let i = 0; i < n; i++) {
-      const high = Math.random() < 0.6 ? !prev : prev;
-      prev = high;
+      const high = hs[i];
       this.say(words[i % words.length], 0.4);
       this.mouth = 1;
       const y = high ? GROUND - 66 : GROUND - 18;
@@ -243,10 +172,14 @@ export class Espantajo {
         if (!fired && k >= 0.5) {
           fired = true;
           const [cx, cy] = this.world(0, -150);
-          for (let s = 0; s < 10; s++) {
-            const a = (s / 10) * Math.PI * 2 + rand(-0.1, 0.1);
-            g.bullets.push(seed(cx, cy, Math.cos(a) * 250, Math.sin(a) * 250));
-          }
+          ring(
+            cx,
+            cy,
+            10,
+            250,
+            (x, y, vx, vy) => g.bullets.push(seed(x, y, vx, vy)),
+            () => rand(-0.1, 0.1)
+          );
           g.audio.sfx('spread');
         }
         yield T / steps;
@@ -319,34 +252,8 @@ export class Espantajo {
     ];
   }
 
-  aimPoint(fx, fy) {
-    const t = this.targets();
-    let best = t[0];
-    let bd = Infinity;
-    for (const c of t) {
-      const d = Math.hypot(c[0] - fx, c[1] - fy);
-      if (d < bd) {
-        bd = d;
-        best = c;
-      }
-    }
-    return best;
-  }
-
-  hit(x, y, r) {
-    if (this.ko || this.y > GROUND + 40) return false;
-    for (const c of this.targets()) if (Math.hypot(c[0] - x, c[1] - y) < c[2] + r) return true;
-    return false;
-  }
-
-  damage(n) {
-    if (this.invuln || this.ko) return;
-    this.hp = Math.max(0, this.hp - n);
-    this.hitFlash = 1;
-    this.game.audio.sfx('hit');
-    if (this.hp <= 0) return this.knockout();
-    if (this.phase === 1 && this.hp <= 666) this.run(this.transition(2));
-    else if (this.phase === 2 && this.hp <= 333) this.run(this.transition(3));
+  hittable() {
+    return !this.ko && this.y <= GROUND + 40;
   }
 
   knockout() {
@@ -428,7 +335,14 @@ export class Espantajo {
 // ---------------------------------------------------------------------------
 function cob(x, y, vx, vy, grav, pops) {
   return {
-    kind: 'cob', x, y, vx, vy, r: 12, grav, rot: 0,
+    kind: 'cob',
+    x,
+    y,
+    vx,
+    vy,
+    r: 12,
+    grav,
+    rot: 0,
     update(b, dt, g) {
       b.vy += b.grav * dt;
       b.x += b.vx * dt;
@@ -454,7 +368,13 @@ function cob(x, y, vx, vy, grav, pops) {
 
 function popcorn(x, y, vx, vy) {
   return {
-    kind: 'popcorn', x, y, vx, vy, r: 9, id: (Math.random() * 1e4) | 0,
+    kind: 'popcorn',
+    x,
+    y,
+    vx,
+    vy,
+    r: 9,
+    id: (Math.random() * 1e4) | 0,
     update(b, dt) {
       b.vy += 900 * dt;
       b.x += b.vx * dt;
@@ -469,7 +389,14 @@ function popcorn(x, y, vx, vy) {
 
 function strawBolt(x, y, vx, high) {
   return {
-    kind: 'straw', x, y, vx, vy: 0, r: 12, t: 0, high,
+    kind: 'straw',
+    x,
+    y,
+    vx,
+    vy: 0,
+    r: 12,
+    t: 0,
+    high,
     update(b, dt) {
       b.t += dt;
       b.x += b.vx * dt;
@@ -511,7 +438,12 @@ function strawBolt(x, y, vx, high) {
 
 function seed(x, y, vx, vy) {
   return {
-    kind: 'seed', x, y, vx, vy, r: 7,
+    kind: 'seed',
+    x,
+    y,
+    vx,
+    vy,
+    r: 7,
     update(b, dt) {
       b.vy += 120 * dt;
       b.x += b.vx * dt;
@@ -539,7 +471,13 @@ function seed(x, y, vx, vy) {
 
 function dirtWave(x, vx) {
   return {
-    kind: 'wave', x, y: GROUND - 14, vx, vy: 0, r: 15, life: 3,
+    kind: 'wave',
+    x,
+    y: GROUND - 14,
+    vx,
+    vy: 0,
+    r: 15,
+    life: 3,
     update(b, dt, g) {
       b.life -= dt;
       b.x += b.vx * dt;
@@ -568,8 +506,22 @@ function dirtWave(x, vx) {
 // cuervo cadete: entra, forma, avisa con el brillo de los ojos y se lanza en picado
 function crow(x, y, slotX, slotY, delay, leaving = false) {
   return {
-    kind: 'crow', x, y, vx: 0, vy: 0, r: 16, hp: leaving ? 0 : 4, state: leaving ? 'leave' : 'in', t: 0, delay, sx: x, sy: y, slotX, slotY,
-    id: (Math.random() * 1e4) | 0, noHit: leaving,
+    kind: 'crow',
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    r: 16,
+    hp: leaving ? 0 : 4,
+    state: leaving ? 'leave' : 'in',
+    t: 0,
+    delay,
+    sx: x,
+    sy: y,
+    slotX,
+    slotY,
+    id: (Math.random() * 1e4) | 0,
+    noHit: leaving,
     update(b, dt, g) {
       b.t += dt;
       if (b.state === 'leave') {

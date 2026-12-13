@@ -3,23 +3,85 @@
 
 const TAU = Math.PI * 2;
 const NUM_KEYS = [
-  'hipX', 'hipY', 'lean', 'sx', 'sy', 'headX', 'headY', 'headTilt', 'headSx', 'headSy',
-  'fArmX', 'fArmY', 'fArmBend', 'fGloveAng', 'bArmX', 'bArmY', 'bArmBend', 'bGloveAng',
-  'fLegX', 'fLegY', 'fLegBend', 'fFootAng', 'bLegX', 'bLegY', 'bLegBend', 'bFootAng',
-  'wing', 'glow', 'hatLift', 'hatTilt', 'lanternRot', 'muzzle', 'fSmear', 'bSmear',
+  'hipX',
+  'hipY',
+  'lean',
+  'sx',
+  'sy',
+  'headX',
+  'headY',
+  'headTilt',
+  'headSx',
+  'headSy',
+  'fArmX',
+  'fArmY',
+  'fArmBend',
+  'fGloveAng',
+  'bArmX',
+  'bArmY',
+  'bArmBend',
+  'bGloveAng',
+  'fLegX',
+  'fLegY',
+  'fLegBend',
+  'fFootAng',
+  'bLegX',
+  'bLegY',
+  'bLegBend',
+  'bFootAng',
+  'wing',
+  'glow',
+  'hatLift',
+  'hatTilt',
+  'lanternRot',
+  'muzzle',
+  'fSmear',
+  'bSmear',
 ];
 
 export function basePose() {
   return {
-    hipX: 0, hipY: 0, lean: 0.03, sx: 1, sy: 1,
-    headX: 0, headY: 0, headTilt: 0, headSx: 1, headSy: 1,
-    fArmX: 12, fArmY: -7, fArmBend: -7, fGloveAng: 2.35, fGlove: 'fist', fGloveFlip: 1,
-    bArmX: -13, bArmY: -8, bArmBend: 7, bGloveAng: 0.9, bGlove: 'fist', bGloveFlip: -1,
-    fLegX: 7, fLegY: 0, fLegBend: 3, fFootAng: 0,
-    bLegX: -6, bLegY: 0, bLegBend: -3, bFootAng: 0,
-    wing: 0.2, glow: 0.5, hatLift: 0, hatTilt: 0, lanternRot: 0, muzzle: 0, fSmear: 0, bSmear: 0,
+    hipX: 0,
+    hipY: 0,
+    lean: 0.03,
+    sx: 1,
+    sy: 1,
+    headX: 0,
+    headY: 0,
+    headTilt: 0,
+    headSx: 1,
+    headSy: 1,
+    fArmX: 12,
+    fArmY: -7,
+    fArmBend: -7,
+    fGloveAng: 2.35,
+    fGlove: 'fist',
+    fGloveFlip: 1,
+    bArmX: -13,
+    bArmY: -8,
+    bArmBend: 7,
+    bGloveAng: 0.9,
+    bGlove: 'fist',
+    bGloveFlip: -1,
+    fLegX: 7,
+    fLegY: 0,
+    fLegBend: 3,
+    fFootAng: 0,
+    bLegX: -6,
+    bLegY: 0,
+    bLegBend: -3,
+    bFootAng: 0,
+    wing: 0.2,
+    glow: 0.5,
+    hatLift: 0,
+    hatTilt: 0,
+    lanternRot: 0,
+    muzzle: 0,
+    fSmear: 0,
+    bSmear: 0,
     face: { eyes: 'open', brows: 'neutral', mouth: 'smile', look: [0.4, 0] },
-    antX: 0, antY: 0,
+    antX: 0,
+    antY: 0,
   };
 }
 
@@ -109,7 +171,7 @@ export class ChispaAnim {
     out.face = k > 0.4 ? target.face : this.from.face;
 
     // movimiento secundario: antenas y gorra con muelle
-    const accX = -(st.vx || 0) * 0.012 - (out.lean * 18);
+    const accX = -(st.vx || 0) * 0.012 - out.lean * 18;
     const accY = (st.vy || 0) * 0.01;
     const a = this.ant;
     a.vx += (-(a.x - accX) * 140 - a.vx * 9) * dt;
@@ -150,13 +212,13 @@ export class ChispaAnim {
     switch (s) {
       case 'idle': {
         // respiración, rebote suave, manos en la cintura; de vez en cuando golpecito con el pie
-        const br = Math.sin(this.t * TAU / 1.7);
+        const br = Math.sin((this.t * TAU) / 1.7);
         p.sy = 1 + br * 0.022;
         p.sx = 1 - br * 0.012;
-        p.headY = -br * 0.8 + Math.sin(this.t * TAU / 1.7 - 0.6) * 0.6;
+        p.headY = -br * 0.8 + Math.sin((this.t * TAU) / 1.7 - 0.6) * 0.6;
         p.headTilt = Math.sin(this.t * 0.9) * 0.04;
         p.wing = 0.15 + Math.sin(this.t * 3) * 0.08;
-        const tap = (this.t % 4.2) > 3.4 ? Math.max(0, Math.sin(((this.t % 4.2) - 3.4) * TAU * 2.4)) : 0;
+        const tap = this.t % 4.2 > 3.4 ? Math.max(0, Math.sin(((this.t % 4.2) - 3.4) * TAU * 2.4)) : 0;
         p.fFootAng = -tap * 0.35;
         p.fLegY = -tap * 1.5;
         p.face = { eyes: blink ? 'closed' : 'open', brows: 'neutral', mouth: 'smile', look: [0.5, -0.05] };
@@ -463,7 +525,7 @@ export class ChispaAnim {
         p.fArmBend = 12;
         p.fGloveAng = -1.2 + w * 0.35;
         p.fGlove = 'wave';
-        const br = Math.sin(this.t * TAU / 1.7);
+        const br = Math.sin((this.t * TAU) / 1.7);
         p.sy = 1 + br * 0.02;
         p.headTilt = 0.06 + w * 0.03;
         p.face = { eyes: blink ? 'closed' : 'open', brows: 'up', mouth: 'grin', look: [0.8, -0.2] };

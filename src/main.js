@@ -9,8 +9,9 @@ import { Fight } from './game/fight.js';
 import { Results } from './game/results.js';
 import { TownMap } from './game/map.js';
 import { TitleCard } from './game/titlecard.js';
-import { Ending } from './game/ending.js';
 import { save } from './game/save.js';
+import { Loading } from './game/loading.js';
+import { loadShow, isLoaded, hasShow } from './game/registry.js';
 import { settings } from './game/settings.js';
 import { cardText } from './engine/ink.js';
 import { setupPwa } from './pwa.js';
@@ -29,7 +30,14 @@ const app = {
   startFight(id = 'nubarrona') {
     this.audio.init();
     this.maybeFullscreen();
-    this.scene = new Fight(this, id);
+    if (!hasShow(id)) id = 'nubarrona';
+    if (isLoaded(id)) this.scene = new Fight(this, id);
+    else
+      this.scene = new Loading(
+        this,
+        () => loadShow(id),
+        () => (this.scene = new Fight(this, id))
+      );
   },
   goMenu() {
     this.scene = new Menu(this);
@@ -39,7 +47,11 @@ const app = {
     this.scene = new TownMap(this);
   },
   showEnding() {
-    this.scene = new Ending(this);
+    this.scene = new Loading(
+      this,
+      () => import('./game/ending.js'),
+      (m) => (this.scene = new m.Ending(this))
+    );
   },
   showTitleCard(id) {
     this.audio.init();

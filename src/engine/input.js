@@ -1,16 +1,28 @@
 // Entrada unificada: teclado, mando y táctil.
 const KEYMAP = {
-  ArrowLeft: 'left', KeyA: 'left',
-  ArrowRight: 'right', KeyD: 'right',
-  ArrowUp: 'up', KeyW: 'up',
-  ArrowDown: 'down', KeyS: 'down',
-  KeyZ: 'jump', Space: 'jump',
-  KeyX: 'shoot', KeyJ: 'shoot',
-  KeyC: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash',
-  KeyV: 'flash', KeyK: 'flash',
-  KeyQ: 'swap', Tab: 'swap',
-  KeyE: 'super', KeyL: 'super',
-  Escape: 'pause', KeyP: 'pause',
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  KeyZ: 'jump',
+  Space: 'jump',
+  KeyX: 'shoot',
+  KeyJ: 'shoot',
+  KeyC: 'dash',
+  ShiftLeft: 'dash',
+  ShiftRight: 'dash',
+  KeyV: 'flash',
+  KeyK: 'flash',
+  KeyQ: 'swap',
+  Tab: 'swap',
+  KeyE: 'super',
+  KeyL: 'super',
+  Escape: 'pause',
+  KeyP: 'pause',
   Enter: 'confirm',
   Backspace: 'back',
 };
@@ -204,10 +216,11 @@ export class Input {
     if (ax > 0.4) p.right = true;
     if (ay < -0.5) p.up = true;
     if (ay > 0.55) p.down = true;
-    for (const k in p) if (p[k] && !this.pad[k]) {
-      this.latch[k] = true;
-      this.lastDevice = 'pad';
-    }
+    for (const k in p)
+      if (p[k] && !this.pad[k]) {
+        this.latch[k] = true;
+        this.lastDevice = 'pad';
+      }
     this.pad = p;
     this.padsBy = by;
   }

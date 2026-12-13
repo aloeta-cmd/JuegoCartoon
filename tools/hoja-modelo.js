@@ -62,10 +62,22 @@ text('saludo (vista volteada)', 1300, 820, 20, '#7a5a3a', 'center', 'italic');
 // ---------- 3. Paleta ----------
 section('3 · PALETA', 1600, 200);
 const sw = [
-  ['Tinta', PAL.ink], ['Brillo tinta', PAL.sheen], ['Cara', PAL.mask], ['Cara sombra', PAL.maskSh],
-  ['Chaqueta', PAL.jacket], ['Chaqueta sombra', PAL.jacketSh], ['Oro', PAL.gold], ['Oro sombra', PAL.goldSh],
-  ['Farol', PAL.lantern], ['Farol núcleo', PAL.lanternHot], ['Farol borde', PAL.lanternSh], ['Guante', PAL.glove],
-  ['Guante sombra', PAL.gloveSh], ['Bota', PAL.boot], ['Nariz', PAL.nose], ['Boca', PAL.mouth],
+  ['Tinta', PAL.ink],
+  ['Brillo tinta', PAL.sheen],
+  ['Cara', PAL.mask],
+  ['Cara sombra', PAL.maskSh],
+  ['Chaqueta', PAL.jacket],
+  ['Chaqueta sombra', PAL.jacketSh],
+  ['Oro', PAL.gold],
+  ['Oro sombra', PAL.goldSh],
+  ['Farol', PAL.lantern],
+  ['Farol núcleo', PAL.lanternHot],
+  ['Farol borde', PAL.lanternSh],
+  ['Guante', PAL.glove],
+  ['Guante sombra', PAL.gloveSh],
+  ['Bota', PAL.boot],
+  ['Nariz', PAL.nose],
+  ['Boca', PAL.mouth],
 ];
 sw.forEach(([n, c], i) => {
   const x = 1610 + (i % 4) * 185;
@@ -78,7 +90,11 @@ sw.forEach(([n, c], i) => {
   text(n, x + 66, y + 24, 17, INKC, 'left');
   text(c, x + 66, y + 46, 14, '#7a5a3a', 'left');
 });
-note(['Línea más gruesa en el contorno y en el lado de sombra (abajo-derecha)', 'Relleno plano en 2 tonos + brillos; luz desde arriba-izquierda', 'Paleta armonizada con los fondos de acuarela'], 1610, 700);
+note(
+  ['Línea más gruesa en el contorno y en el lado de sombra (abajo-derecha)', 'Relleno plano en 2 tonos + brillos; luz desde arriba-izquierda', 'Paleta armonizada con los fondos de acuarela'],
+  1610,
+  700
+);
 
 // ---------- 4. Ciclo de carrera ----------
 section('4 · CORRER (ciclo de 12 dibujos, se muestran 6) · smears en las botas', 60, 960);
@@ -97,7 +113,12 @@ const jumpB = poseFor({ onGround: false, vx: 0, vy: -600 }, 0.05);
 const jumpC = poseFor({ onGround: false, vx: 0, vy: 400 }, 0.4);
 const jumpD = poseFor({ onGround: true, vx: 0, vy: 0 }, 0.2, (a) => a.fire('land', 0.16), 0.02);
 const dash = poseFor({ onGround: true, vx: 640, vy: 0, dashing: true }, 0.1);
-[[jumpA, 1330, 1320], [jumpB, 1500, 1280], [jumpC, 1670, 1260], [jumpD, 1840, 1320]].forEach(([p, x, y], i) => at(x, y, 2.5, 1, () => drawChispa(ctx, p, { t: 0.2, id: 20 + i, halo: 0.35 })));
+[
+  [jumpA, 1330, 1320],
+  [jumpB, 1500, 1280],
+  [jumpC, 1670, 1260],
+  [jumpD, 1840, 1320],
+].forEach(([p, x, y], i) => at(x, y, 2.5, 1, () => drawChispa(ctx, p, { t: 0.2, id: 20 + i, halo: 0.35 })));
 // dash con fantasmas y líneas de velocidad
 for (let g = 3; g >= 1; g--) at(2120 - g * 34, 1320, 2.5, 1, () => ghost(dash, 0.12 * (4 - g)));
 speedLines(1960, 1230, 90);
@@ -320,7 +341,12 @@ function heightChart(x, y, s) {
   ctx.strokeStyle = 'rgba(42,29,18,0.4)';
   ctx.setLineDash([8, 8]);
   ctx.lineWidth = 2;
-  const marks = [[0, 'suelo'], [-48, '1 cabeza'], [-94, '2 cabezas'], [-118, 'antenas']];
+  const marks = [
+    [0, 'suelo'],
+    [-48, '1 cabeza'],
+    [-94, '2 cabezas'],
+    [-118, 'antenas'],
+  ];
   for (const [u, l] of marks) {
     line(x - 20, y + u * s, x + 560, y + u * s);
     text(l, x - 26, y + u * s + 6, 16, '#7a5a3a', 'right', 'italic');

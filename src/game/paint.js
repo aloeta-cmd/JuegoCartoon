@@ -98,7 +98,10 @@ export function paintedPoly(g, rnd, pts, color, lw = 2.5, alpha = 0.9, ink = INK
   // sombreado de acuarela interior
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
-  const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+  const minx = Math.min(...xs),
+    maxx = Math.max(...xs),
+    miny = Math.min(...ys),
+    maxy = Math.max(...ys);
   g.save();
   g.beginPath();
   pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));

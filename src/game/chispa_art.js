@@ -67,7 +67,10 @@ export function shaded(ctx, path, base, shade, lw, opts = {}) {
   if (hl) hl(ctx);
 }
 
-export const ell = (x, y, rx, ry, rot = 0, id = 1, wob = 0.6) => (ctx, inf) => blobPath(ctx, x, y, Math.max(0.5, rx + inf), Math.max(0.5, ry + inf), id, wob, rot, 20);
+export const ell =
+  (x, y, rx, ry, rot = 0, id = 1, wob = 0.6) =>
+  (ctx, inf) =>
+    blobPath(ctx, x, y, Math.max(0.5, rx + inf), Math.max(0.5, ry + inf), id, wob, rot, 20);
 
 export function hiDot(ctx, x, y, rx, ry, rot = -0.5, a = 0.85) {
   ctx.fillStyle = `rgba(255,255,255,${a})`;
@@ -89,8 +92,24 @@ export function hoseLimb(ctx, x1, y1, x2, y2, bend, w, id, col = null) {
   stroke(ctx, pts, w, INK, id, 0.1, 0.25);
   if (col) {
     // manga o cuerda de color con contorno de tinta
-    stroke(ctx, pts.map((p) => [p[0] - w * 0.06, p[1] - w * 0.08]), w * 0.62, col[1], id + 40, 0.1, 0.2);
-    stroke(ctx, pts.slice(1, 9).map((p) => [p[0] - w * 0.14, p[1] - w * 0.18]), w * 0.36, col[0], id + 45, 0.4, 0.2);
+    stroke(
+      ctx,
+      pts.map((p) => [p[0] - w * 0.06, p[1] - w * 0.08]),
+      w * 0.62,
+      col[1],
+      id + 40,
+      0.1,
+      0.2
+    );
+    stroke(
+      ctx,
+      pts.slice(1, 9).map((p) => [p[0] - w * 0.14, p[1] - w * 0.18]),
+      w * 0.36,
+      col[0],
+      id + 45,
+      0.4,
+      0.2
+    );
     return;
   }
   // brillo fino del lado de la luz
@@ -184,8 +203,14 @@ export function drawHead(ctx, face, o = {}) {
   const t = o.t || 0;
 
   // antenas (detrás de la cabeza) con bombillitas
-  const roots = [[-5, -19], [5, -21]];
-  const tips = [[-17 + ant[0], -42 + ant[1]], [10 + ant[0] * 1.2, -45 + ant[1] * 1.1]];
+  const roots = [
+    [-5, -19],
+    [5, -21],
+  ];
+  const tips = [
+    [-17 + ant[0], -42 + ant[1]],
+    [10 + ant[0] * 1.2, -45 + ant[1] * 1.1],
+  ];
   for (let i = 0; i < 2; i++) {
     const [rx, ry] = roots[i];
     const [tx, ty] = tips[i];
@@ -262,8 +287,30 @@ export function drawEye(ctx, x, y, w, h, kind = 'open', look, id, side, t, lidCo
   }
   if (kind === 'x') {
     const xw = 2.6 * Math.max(1, w / 6);
-    stroke(ctx, [[x - w * 0.8, y - h * 0.5], [x + w * 0.8, y + h * 0.5]], xw, INK, id, 0.3, 0.3);
-    stroke(ctx, [[x + w * 0.8, y - h * 0.5], [x - w * 0.8, y + h * 0.5]], xw, INK, id + 1, 0.3, 0.3);
+    stroke(
+      ctx,
+      [
+        [x - w * 0.8, y - h * 0.5],
+        [x + w * 0.8, y + h * 0.5],
+      ],
+      xw,
+      INK,
+      id,
+      0.3,
+      0.3
+    );
+    stroke(
+      ctx,
+      [
+        [x + w * 0.8, y - h * 0.5],
+        [x - w * 0.8, y + h * 0.5],
+      ],
+      xw,
+      INK,
+      id + 1,
+      0.3,
+      0.3
+    );
     return;
   }
   if (kind === 'spiral') {
@@ -315,7 +362,18 @@ export function drawEye(ctx, x, y, w, h, kind = 'open', look, id, side, t, lidCo
   ctx.restore();
   if (kind === 'half' || kind === 'sly') {
     const ly2 = y - Hh * (kind === 'half' ? 0.2 : 0.45);
-    stroke(ctx, [[x - W * 1.05, ly2 + side * 0.8], [x + W * 1.05, ly2 - side * 0.8]], 2.4 * Math.max(1, w / 6), INK, id + 7, 0.4, 0.2);
+    stroke(
+      ctx,
+      [
+        [x - W * 1.05, ly2 + side * 0.8],
+        [x + W * 1.05, ly2 - side * 0.8],
+      ],
+      2.4 * Math.max(1, w / 6),
+      INK,
+      id + 7,
+      0.4,
+      0.2
+    );
   }
 }
 
@@ -456,7 +514,13 @@ function drawTorso(ctx, id) {
   shaded(ctx, ell(-2, -29, 6, 2.6, -0.15, id + 5), PAL.glove, PAL.gloveSh, 1.4, { k: 0.2 });
   shaded(ctx, ell(7, -29.5, 5, 2.4, 0.2, id + 6), PAL.glove, PAL.gloveSh, 1.4, { k: 0.2 });
   // botones dorados (doble fila)
-  for (const [bx, by] of [[8.5, -21], [9.5, -13], [9.6, -5.5], [2.5, -20], [3, -12.5]]) {
+  for (const [bx, by] of [
+    [8.5, -21],
+    [9.5, -13],
+    [9.6, -5.5],
+    [2.5, -20],
+    [3, -12.5],
+  ]) {
     shaded(ctx, ell(bx, by, 1.9, 1.9, 0, id + bx * 7 + by), PAL.gold, PAL.goldSh, 1, { k: 0.12, hl: (c) => hiDot(c, bx - 0.6, by - 0.6, 0.6, 0.45, 0, 0.9) });
   }
 }

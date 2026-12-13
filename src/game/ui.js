@@ -7,9 +7,14 @@ export function drawPanel(ctx, cx, cy, w, h, id = 1, fill = '#f3e6c4') {
   const y0 = cy - h / 2;
   const c = 16; // esquinas recortadas, estilo marquesina
   const pts = (inset) => [
-    [x0 + c + inset, y0 + inset], [x0 + w - c - inset, y0 + inset], [x0 + w - inset, y0 + c + inset],
-    [x0 + w - inset, y0 + h - c - inset], [x0 + w - c - inset, y0 + h - inset], [x0 + c + inset, y0 + h - inset],
-    [x0 + inset, y0 + h - c - inset], [x0 + inset, y0 + c + inset],
+    [x0 + c + inset, y0 + inset],
+    [x0 + w - c - inset, y0 + inset],
+    [x0 + w - inset, y0 + c + inset],
+    [x0 + w - inset, y0 + h - c - inset],
+    [x0 + w - c - inset, y0 + h - inset],
+    [x0 + c + inset, y0 + h - inset],
+    [x0 + inset, y0 + h - c - inset],
+    [x0 + inset, y0 + c + inset],
   ];
   // sombra
   ctx.save();
@@ -20,7 +25,12 @@ export function drawPanel(ctx, cx, cy, w, h, id = 1, fill = '#f3e6c4') {
   inkPoly(ctx, pts(8), null, 1.5, id + 2);
   // adornos de esquinas
   ctx.fillStyle = '#c8442e';
-  for (const [x, y] of [[x0 + 14, y0 + 14], [x0 + w - 14, y0 + 14], [x0 + 14, y0 + h - 14], [x0 + w - 14, y0 + h - 14]]) {
+  for (const [x, y] of [
+    [x0 + 14, y0 + 14],
+    [x0 + w - 14, y0 + 14],
+    [x0 + 14, y0 + h - 14],
+    [x0 + w - 14, y0 + h - 14],
+  ]) {
     ctx.beginPath();
     ctx.arc(x, y, 3.5, 0, Math.PI * 2);
     ctx.fill();

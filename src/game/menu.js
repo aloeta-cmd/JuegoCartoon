@@ -1,8 +1,8 @@
 // Menú principal: la marquesina del Cine de Villa Farolillo.
-import { cardText, inkBlob, inkPoly, starburst, jit, t24, INK } from '../engine/ink.js';
+import { cardText, inkBlob, starburst, t24, INK } from '../engine/ink.js';
 import { mulberry32 } from '../engine/ink.js';
 import { makeCanvas, wash, paperTexture, paintedPoly, brushLine } from './paint.js';
-import { W, H, COL } from './consts.js';
+import { W, H } from './consts.js';
 import { drawPanel, drawMenuList, tapList } from './ui.js';
 import { Player } from './player.js';
 import { save } from './save.js';
@@ -117,8 +117,7 @@ export class Menu {
         localStorage.setItem('chispa.coop', this.app.coop ? '1' : '0');
         this.msg = this.app.coop ? '¡Pabilo se une! Él usa flechas + J/K/L o el 2.º mando' : 'Chispa actúa en solitario';
         this.msgT = 2.4;
-      }
-      else if (it.go === 'reset') {
+      } else if (it.go === 'reset') {
         if (this.confirmReset) {
           save.reset();
           this.confirmReset = false;
@@ -129,8 +128,7 @@ export class Menu {
         }
         this.msgT = 2;
         return;
-      }
-      else if (it.go === 'help') this.mode = 'help';
+      } else if (it.go === 'help') this.mode = 'help';
       else if (it.go === 'music') audio.musicOn = !audio.musicOn;
       else if (it.go === 'fs') this.app.toggleFullscreen();
     }
@@ -178,8 +176,27 @@ export class Menu {
       drawPanel(ctx, W / 2 + 60, 370, 470, 310, 6300);
       const audio = this.app.audio;
       const ITEMS = menuItems(this.app);
-      const labels = ITEMS.map((it) => (it.go === 'music' ? `Música: ${audio.musicOn ? 'sí' : 'no'}` : it.go === 'coop' ? (this.app.coop ? 'Jugadores: 2 (con Pabilo)' : 'Jugadores: 1') : it.go === 'map' && save.clearedCount() ? `${it.label}  ★${save.totalStars()}` : it.label));
-      drawMenuList(ctx, labels, this.sel, W / 2 + 60, 246, 38, t, ITEMS.map((i) => i.soon));
+      const labels = ITEMS.map((it) =>
+        it.go === 'music'
+          ? `Música: ${audio.musicOn ? 'sí' : 'no'}`
+          : it.go === 'coop'
+            ? this.app.coop
+              ? 'Jugadores: 2 (con Pabilo)'
+              : 'Jugadores: 1'
+            : it.go === 'map' && save.clearedCount()
+              ? `${it.label}  ★${save.totalStars()}`
+              : it.label
+      );
+      drawMenuList(
+        ctx,
+        labels,
+        this.sel,
+        W / 2 + 60,
+        246,
+        38,
+        t,
+        ITEMS.map((i) => i.soon)
+      );
       if (this.msgT > 0) {
         starburst(ctx, 820, 230, 70, 12, '#e3b23c', 6400, t);
         cardText(ctx, '¡Ojo!', 820, 230, 22, '#c8442e', INK, 'center', 6410);
@@ -250,21 +267,21 @@ export class Menu {
           ['', 'quedándose un momento junto a su lucecita'],
         ]
       : touch
-      ? [
-          ['Moverse / apuntar', 'Palanca izquierda'],
-          ['Saltar / Disparar', 'Botones Salto y Fuego'],
-          ['Dash', 'Botón Dash'],
-          ['Destello', 'Botón Destello, justo antes del golpe'],
-          ['Cambiar disparo / Fogonazo', '⇄ y ★'],
-        ]
-      : [
-          ['Moverse / apuntar', 'Flechas o WASD · stick / cruceta'],
-          ['Saltar', 'Z o Espacio · A'],
-          ['Disparar (mantener)', 'X o J · X / gatillo derecho'],
-          ['Dash', 'C o Mayús · B'],
-          ['Destello', 'V o K · Y / gatillo izquierdo'],
-          ['Cambiar disparo / Fogonazo', 'Q o Tab · RB  /  E o L · LB'],
-        ];
+        ? [
+            ['Moverse / apuntar', 'Palanca izquierda'],
+            ['Saltar / Disparar', 'Botones Salto y Fuego'],
+            ['Dash', 'Botón Dash'],
+            ['Destello', 'Botón Destello, justo antes del golpe'],
+            ['Cambiar disparo / Fogonazo', '⇄ y ★'],
+          ]
+        : [
+            ['Moverse / apuntar', 'Flechas o WASD · stick / cruceta'],
+            ['Saltar', 'Z o Espacio · A'],
+            ['Disparar (mantener)', 'X o J · X / gatillo derecho'],
+            ['Dash', 'C o Mayús · B'],
+            ['Destello', 'V o K · Y / gatillo izquierdo'],
+            ['Cambiar disparo / Fogonazo', 'Q o Tab · RB  /  E o L · LB'],
+          ];
     cardText(ctx, 'CÓMO SE JUEGA', W / 2, 222, 30, '#e3b23c', INK, 'center', 6510);
     ctx.font = 'bold 17px Georgia, serif';
     rows.forEach((r, i) => {
@@ -303,15 +320,75 @@ function paintMenuBg() {
     g.lineTo(x + 42, H);
     g.quadraticCurveTo(x + 57, H / 2, x + 38, 0);
     g.fill();
-    brushLine(g, rnd, [[x + 38, 0], [x + 44, H / 2], [x + 40, H]], 1.2, 'rgba(27,10,5,0.5)');
+    brushLine(
+      g,
+      rnd,
+      [
+        [x + 38, 0],
+        [x + 44, H / 2],
+        [x + 40, H],
+      ],
+      1.2,
+      'rgba(27,10,5,0.5)'
+    );
   }
   for (let i = 0; i < 20; i++) wash(g, rnd, rnd() * W, rnd() * H, 120, 200, '#3a0c08', 0.08, 2);
   // marquesina
-  paintedPoly(g, rnd, [[130, 22], [830, 22], [850, 118], [830, 214], [130, 214], [110, 118]], '#2c1f3a', 4, 1);
-  paintedPoly(g, rnd, [[146, 34], [814, 34], [832, 118], [814, 202], [146, 202], [128, 118]], '#3d2b52', 2, 1);
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [130, 22],
+      [830, 22],
+      [850, 118],
+      [830, 214],
+      [130, 214],
+      [110, 118],
+    ],
+    '#2c1f3a',
+    4,
+    1
+  );
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [146, 34],
+      [814, 34],
+      [832, 118],
+      [814, 202],
+      [146, 202],
+      [128, 118],
+    ],
+    '#3d2b52',
+    2,
+    1
+  );
   // suelo del escenario
-  paintedPoly(g, rnd, [[0, 470], [W, 470], [W, H], [0, H]], '#8b5a32', 3, 1);
-  for (let x = 0; x < W; x += 60) brushLine(g, rnd, [[x, 472], [x - 30, H]], 1.2, 'rgba(27,19,12,0.6)');
+  paintedPoly(
+    g,
+    rnd,
+    [
+      [0, 470],
+      [W, 470],
+      [W, H],
+      [0, H],
+    ],
+    '#8b5a32',
+    3,
+    1
+  );
+  for (let x = 0; x < W; x += 60)
+    brushLine(
+      g,
+      rnd,
+      [
+        [x, 472],
+        [x - 30, H],
+      ],
+      1.2,
+      'rgba(27,19,12,0.6)'
+    );
   // foco
   const sp = g.createRadialGradient(W / 2, 380, 20, W / 2, 380, 420);
   sp.addColorStop(0, 'rgba(255,235,180,0.35)');

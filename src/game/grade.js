@@ -1,0 +1,22 @@
+// Nota de «La crítica» (0-3 estrellas). Pura: se prueba con Vitest.
+// r: { time, hits, flashes, tickets?, ticketsMax?, coop?, easy? }
+// time: umbrales [3★, 2★, 1★] en segundos (de los datos de la función, `grading.time`).
+const WORDS = [
+  [8, 3, '¡SENSACIONAL!'],
+  [6, 2, '¡NOTABLE!'],
+  [4, 1, 'APROBADO'],
+];
+
+const tier = (v, [a, b, c]) => (v <= a ? 3 : v <= b ? 2 : v <= c ? 1 : 0);
+
+export function grade(r, time = [110, 150, 200]) {
+  // a dúo cada golpe cuenta la mitad
+  const hits = r.coop ? Math.floor(r.hits / 2) : r.hits;
+  const timeP = tier(r.time, time);
+  const hitP = hits === 0 ? 3 : hits === 1 ? 2 : hits === 2 ? 1 : 0;
+  // en los niveles de correr cuentan las entradas doradas; en los jefes, los Destellos
+  const bonusP = r.tickets != null ? (r.tickets >= r.ticketsMax ? 3 : r.tickets >= 3 ? 2 : r.tickets >= 1 ? 1 : 0) : r.flashes >= 8 ? 3 : r.flashes >= 4 ? 2 : r.flashes >= 1 ? 1 : 0;
+  const total = timeP + hitP + bonusP;
+  for (const [min, stars, word] of WORDS) if (total >= min) return { stars, word, total };
+  return { stars: 0, word: 'FLOJITO', total };
+}

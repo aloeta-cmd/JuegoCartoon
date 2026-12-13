@@ -31,7 +31,16 @@ function nubarrona() {
   header('DOÑA NUBARRONA', 'Jefa 1 · «La tormenta de la Plaza del Reloj»', 'Nube de tormenta presumida: sombrerito con velo, perlas, pestañas y labios pintados');
   section('1 · MODELO', 60, 210);
   at(560, 560, 1.75, () => drawNubarrona(ctx, 0, 0, 1, { t: 0.2, mood: 'smug', hat: true, look: [-0.5, 0.3], id: 1 }));
-  note(['Silueta de 8 bultos; tinta más gruesa abajo-derecha', 'Cada bulto iluminado desde arriba-izquierda', 'Vientre de lluvia más oscuro; collar de perlas', 'Brazos de manguera con guantes de 4 dedos'], 120, 860);
+  note(
+    [
+      'Silueta de 8 bultos; tinta más gruesa abajo-derecha',
+      'Cada bulto iluminado desde arriba-izquierda',
+      'Vientre de lluvia más oscuro; collar de perlas',
+      'Brazos de manguera con guantes de 4 dedos',
+    ],
+    120,
+    860
+  );
 
   section('2 · FASE 2 (enfadada) Y FASE 3 (dos nubecillas)', 1100, 210);
   at(1420, 520, 1.15, () => drawNubarrona(ctx, 0, 0, 1, { t: 0.4, mood: 'angry', dark: true, arms: 'up', hat: true, look: [-0.6, 0.4], id: 2 }));
@@ -56,14 +65,32 @@ function nubarrona() {
   });
 
   section('4 · PALETA', 60, 1480);
-  swatches([['Nube', NPAL.cloud], ['Nube sombra', NPAL.cloudSh], ['Nube brillo', NPAL.cloudHl], ['Tormenta', NPAL.dark], ['Tormenta sombra', NPAL.darkSh], ['Labios', NPAL.lips], ['Sombrero', NPAL.hat], ['Flor', NPAL.flower], ['Perla', NPAL.pearl]], 80, 1510);
+  swatches(
+    [
+      ['Nube', NPAL.cloud],
+      ['Nube sombra', NPAL.cloudSh],
+      ['Nube brillo', NPAL.cloudHl],
+      ['Tormenta', NPAL.dark],
+      ['Tormenta sombra', NPAL.darkSh],
+      ['Labios', NPAL.lips],
+      ['Sombrero', NPAL.hat],
+      ['Flor', NPAL.flower],
+      ['Perla', NPAL.pearl],
+    ],
+    80,
+    1510
+  );
 }
 
 function espantajo() {
   header('SARGENTO ESPANTAJO', 'Jefe 2 · «La instrucción del Maizal»', 'Espantapájaros sargento: cabeza de saco, nariz de botón, bigote de paja y gorra de plato');
   section('1 · MODELO', 60, 210);
   at(430, 900, 2.0, () => drawEspantajo(ctx, 0, 0, 1, { t: 0.2, pose: 'idle', mood: 'stern', crow: true, look: [0.6, 0.1], id: 1 }));
-  note(['Un palo por pierna; los brazos cuelgan del travesaño', 'Saco de arpillera con trama y costura', 'Galones y chapa de botella por medalla', 'El cabo cuervo vive en su gorra (fase 1)'], 80, 960);
+  note(
+    ['Un palo por pierna; los brazos cuelgan del travesaño', 'Saco de arpillera con trama y costura', 'Galones y chapa de botella por medalla', 'El cabo cuervo vive en su gorra (fase 1)'],
+    80,
+    960
+  );
 
   section('2 · POSES', 920, 210);
   const poses = [
@@ -87,7 +114,12 @@ function espantajo() {
   text('derrota', 1720, 1220, 20, INKC, 'center', 'italic');
 
   section('4 · CUERVOS CADETES', 1940, 760);
-  [['posado', { perched: true }], ['volando', {}], ['¡aviso!', { eyes: 'wide' }], ['en picado', { eyes: 'half', rot: 0.6 }]].forEach(([n, o], i) => {
+  [
+    ['posado', { perched: true }],
+    ['volando', {}],
+    ['¡aviso!', { eyes: 'wide' }],
+    ['en picado', { eyes: 'half', rot: 0.6 }],
+  ].forEach(([n, o], i) => {
     const x = 2020 + (i % 2) * 190;
     const y = 880 + Math.floor(i / 2) * 170;
     at(x, y, 2.2, () => drawCrow(ctx, 0, 0, 1, { t: 0.2 + i * 0.13, id: 200 + i * 20, flip: -1, look: [1, 0.2], ...o }));
@@ -105,7 +137,21 @@ function espantajo() {
   text('haz de paja', 600, 1460, 18, INKC, 'center', 'italic');
 
   section('6 · PALETA', 60, 1520);
-  swatches([['Guerrera', EPAL.jacket], ['Guerrera sombra', EPAL.jacketSh], ['Saco', EPAL.sack], ['Saco sombra', EPAL.sackSh], ['Paja', EPAL.straw], ['Paja sombra', EPAL.strawSh], ['Botón', EPAL.button], ['Latón', EPAL.brass], ['Cuervo', EPAL.crow]], 80, 1550);
+  swatches(
+    [
+      ['Guerrera', EPAL.jacket],
+      ['Guerrera sombra', EPAL.jacketSh],
+      ['Saco', EPAL.sack],
+      ['Saco sombra', EPAL.sackSh],
+      ['Paja', EPAL.straw],
+      ['Paja sombra', EPAL.strawSh],
+      ['Botón', EPAL.button],
+      ['Latón', EPAL.brass],
+      ['Cuervo', EPAL.crow],
+    ],
+    80,
+    1550
+  );
 }
 
 function poseOf(st, secs = 0.6, ev) {
@@ -123,7 +169,11 @@ function pabilo() {
   header('PABILO', 'Jugador 2 · el proyeccionista del Cine Farolillo', 'Velita de cera con llama por pelo, visera de celuloide, chaleco de punto y pajarita');
   section('1 · MODELO', 60, 210);
   at(420, 900, 6, () => drawPabilo(ctx, poseOf({}), { t: 0.2 }));
-  note(['Mismo esqueleto de poses que Chispa: se animan juntos', 'La llama crece con el medidor de luz', 'Gotas de cera que se escurren por el cuerpo', 'Visera verde translúcida de proyeccionista'], 80, 980);
+  note(
+    ['Mismo esqueleto de poses que Chispa: se animan juntos', 'La llama crece con el medidor de luz', 'Gotas de cera que se escurren por el cuerpo', 'Visera verde translúcida de proyeccionista'],
+    80,
+    980
+  );
   section('2 · POSES', 900, 210);
   const poses = [
     ['Corre', { vx: 260 }, 0.5],
@@ -142,14 +192,37 @@ function pabilo() {
     text(n, x, y + 50, 22, INKC, 'center', 'bold');
   });
   section('3 · PALETA', 60, 1520);
-  swatches([['Cera', BPAL.wax], ['Cera sombra', BPAL.waxSh], ['Chaleco', BPAL.vest], ['Chaleco sombra', BPAL.vestSh], ['Rayas', BPAL.vestStripe], ['Pajarita', BPAL.bow], ['Llama', BPAL.flame], ['Llama sombra', BPAL.flameSh], ['Visera', BPAL.visorRim]], 80, 1550);
+  swatches(
+    [
+      ['Cera', BPAL.wax],
+      ['Cera sombra', BPAL.waxSh],
+      ['Chaleco', BPAL.vest],
+      ['Chaleco sombra', BPAL.vestSh],
+      ['Rayas', BPAL.vestStripe],
+      ['Pajarita', BPAL.bow],
+      ['Llama', BPAL.flame],
+      ['Llama sombra', BPAL.flameSh],
+      ['Visera', BPAL.visorRim],
+    ],
+    80,
+    1550
+  );
 }
 
 function polilla() {
   header('MADAME POLILLA', 'Jefa final · «La Función de Medianoche»', 'Diva del cine mudo que se come la luz: antifaz, tiara de antenas, boa, impertinentes y abanico');
   section('1 · MODELO', 60, 210);
   at(470, 640, 1.65, () => drawPolilla(ctx, 0, 0, 1, { t: 0.2, mood: 'diva', arms: 'pose', flap: 0.55, id: 1 }));
-  note(['Cuatro brazos de manguera con guantes de ópera', 'Ocelos de las alas = bobinas de cine (brillan al atacar)', 'El antifaz es su dibujo natural de polilla', 'Alas en dos tonos con borde festoneado'], 80, 1010);
+  note(
+    [
+      'Cuatro brazos de manguera con guantes de ópera',
+      'Ocelos de las alas = bobinas de cine (brillan al atacar)',
+      'El antifaz es su dibujo natural de polilla',
+      'Alas en dos tonos con borde festoneado',
+    ],
+    80,
+    1010
+  );
   section('2 · ACTITUDES', 960, 210);
   const poses = [
     ['Dirige el polvo', { mood: 'diva', arms: 'conduct', flap: 0.9 }],
@@ -169,13 +242,32 @@ function polilla() {
   at(700, 1260, 2.4, () => drawNote(ctx, 0, 0, 10, 0.2, false));
   at(820, 1260, 2.4, () => drawNote(ctx, 0, 0, 10, 0.5, true));
   section('5 · PALETA', 60, 1520);
-  swatches([['Cuerpo', PPAL.body], ['Cuerpo sombra', PPAL.bodySh], ['Ala', PPAL.wing], ['Ala sombra', PPAL.wingSh], ['Rosa', PPAL.rose], ['Boa', PPAL.fur], ['Antifaz', PPAL.mask], ['Guante', PPAL.glove], ['Oro', PPAL.gold]], 80, 1550);
+  swatches(
+    [
+      ['Cuerpo', PPAL.body],
+      ['Cuerpo sombra', PPAL.bodySh],
+      ['Ala', PPAL.wing],
+      ['Ala sombra', PPAL.wingSh],
+      ['Rosa', PPAL.rose],
+      ['Boa', PPAL.fur],
+      ['Antifaz', PPAL.mask],
+      ['Guante', PPAL.glove],
+      ['Oro', PPAL.gold],
+    ],
+    80,
+    1550
+  );
 }
 
 function tejados() {
   header('LA PANDILLA', 'Los Tejados · enemigos y objetos', 'Hollines, gallos veleta de hojalata y polillas traviesas; entradas doradas y faroles');
   section('1 · HOLLÍN', 60, 210);
-  [['quieto', {}], ['salta', { hop: 1 }], ['enfadado', { mood: 'mad' }], ['¡puf!', { hurt: true }]].forEach(([n, o], i) => {
+  [
+    ['quieto', {}],
+    ['salta', { hop: 1 }],
+    ['enfadado', { mood: 'mad' }],
+    ['¡puf!', { hurt: true }],
+  ].forEach(([n, o], i) => {
     at(160 + i * 220, 560, 3, () => drawHollin(ctx, 0, 0, 1, { t: 0.2 + i * 0.3, look: [-1, 0.2], id: 10 + i * 10, ...o }));
     text(n, 160 + i * 220, 610, 20, INKC, 'center', 'italic');
   });
@@ -192,7 +284,20 @@ function tejados() {
   at(1450, 1080, 1.6, () => drawFarol(ctx, 0, 0, false, 0, 310));
   at(1700, 1080, 1.6, () => drawFarol(ctx, 0, 0, true, 0, 320));
   section('5 · PALETA', 60, 1520);
-  swatches([['Hollín', TPAL.soot], ['Hojalata', TPAL.tin], ['Hojalata sombra', TPAL.tinSh], ['Polilla', TPAL.moth], ['Ala', TPAL.mothWing], ['Oro', TPAL.gold], ['Ladrillo', TPAL.brick], ['Farol', TPAL.lamp]], 80, 1550);
+  swatches(
+    [
+      ['Hollín', TPAL.soot],
+      ['Hojalata', TPAL.tin],
+      ['Hojalata sombra', TPAL.tinSh],
+      ['Polilla', TPAL.moth],
+      ['Ala', TPAL.mothWing],
+      ['Oro', TPAL.gold],
+      ['Ladrillo', TPAL.brick],
+      ['Farol', TPAL.lamp],
+    ],
+    80,
+    1550
+  );
 }
 
 // ---------------------------------------------------------------------------

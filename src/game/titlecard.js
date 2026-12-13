@@ -2,6 +2,7 @@
 import { cardText, starburst, jit, INK } from '../engine/ink.js';
 import { W, H, clamp } from './consts.js';
 import { showById } from './shows.js';
+import { loadShow } from './registry.js';
 import { save } from './save.js';
 import { wrapText } from './ui.js';
 
@@ -11,6 +12,7 @@ export class TitleCard {
   constructor(app, id) {
     this.app = app;
     this.show = showById(id);
+    loadShow(id).catch(() => {}); // se carga mientras se lee la tarjeta
     this.t = 0;
     this.leaving = -1;
     app.audio.stop();
@@ -59,7 +61,12 @@ export class TitleCard {
     ctx.strokeRect(x0 + 12, y0 + 12, cw - 24, ch - 24);
     ctx.lineWidth = 1.6;
     ctx.strokeRect(x0 + 22, y0 + 22, cw - 44, ch - 44);
-    for (const [fx, fy, sx, sy] of [[x0 + 22, y0 + 22, 1, 1], [x0 + cw - 22, y0 + 22, -1, 1], [x0 + 22, y0 + ch - 22, 1, -1], [x0 + cw - 22, y0 + ch - 22, -1, -1]]) {
+    for (const [fx, fy, sx, sy] of [
+      [x0 + 22, y0 + 22, 1, 1],
+      [x0 + cw - 22, y0 + 22, -1, 1],
+      [x0 + 22, y0 + ch - 22, 1, -1],
+      [x0 + cw - 22, y0 + ch - 22, -1, -1],
+    ]) {
       ctx.save();
       ctx.translate(fx, fy);
       ctx.scale(sx, sy);

@@ -1,4 +1,5 @@
-html, body {
+html,
+body {
   margin: 0;
   height: 100%;
   background: #0d0906;
@@ -32,10 +33,14 @@ html, body {
   inset: 0;
   pointer-events: none;
 }
-body.touch #touch { display: block; }
+body.touch #touch {
+  display: block;
+}
 body:not(.playing) #stick,
 body:not(.playing) #tbtns,
-body:not(.playing) #tpause { display: none; }
+body:not(.playing) #tpause {
+  display: none;
+}
 
 #stick {
   position: absolute;
@@ -79,14 +84,26 @@ body:not(.playing) #tpause { display: none; }
   border: 3px solid rgba(20, 14, 8, 0.7);
   background: rgba(245, 232, 200, 0.45);
   color: #1b130c;
-  font: bold 13px Georgia, serif;
+  font:
+    bold 13px Georgia,
+    serif;
   padding: 0;
   pointer-events: auto;
   touch-action: none;
 }
-.tb.big { width: 84px; height: 84px; font-size: 15px; }
-.tb.small { width: 52px; height: 52px; font-size: 18px; }
-.tb.on { background: rgba(255, 214, 102, 0.85); }
+.tb.big {
+  width: 84px;
+  height: 84px;
+  font-size: 15px;
+}
+.tb.small {
+  width: 52px;
+  height: 52px;
+  font-size: 18px;
+}
+.tb.on {
+  background: rgba(255, 214, 102, 0.85);
+}
 
 #tpause {
   position: absolute;
@@ -105,16 +122,22 @@ body:not(.playing) #tpause { display: none; }
   border: 3px solid #1b130c;
   border-radius: 10px;
   padding: 8px 12px;
-  font: 15px Georgia, serif;
+  font:
+    15px Georgia,
+    serif;
   display: flex;
   gap: 10px;
   align-items: center;
   box-shadow: 0 4px 0 #1b130c;
   z-index: 10;
 }
-#update[hidden] { display: none; }
+#update[hidden] {
+  display: none;
+}
 #update button {
-  font: bold 14px Georgia, serif;
+  font:
+    bold 14px Georgia,
+    serif;
   background: #1b130c;
   color: #f5e8c8;
   border: 0;
@@ -126,8 +149,13 @@ body:not(.playing) #tpause { display: none; }
   position: fixed;
   right: calc(env(safe-area-inset-right, 0px) + 6px);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
-  font: 10px ui-monospace, Menlo, monospace;
+  font:
+    10px ui-monospace,
+    Menlo,
+    monospace;
   color: rgba(245, 232, 200, 0.35);
   pointer-events: none;
 }
-body.playing #ver { display: none; }
+body.playing #ver {
+  display: none;
+}

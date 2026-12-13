@@ -2,7 +2,7 @@
 import { cardText, starburst, INK } from '../engine/ink.js';
 import { W, H, GROUND, clamp } from './consts.js';
 import { Player } from './player.js';
-import { CineStage } from './boss_polilla.js';
+import { CineStage } from './stage_cine.js';
 import { drawPolilla } from './polilla_art.js';
 import { drawNubarrona } from './nubarrona_art.js';
 import { drawEspantajo, drawCrow } from './espantajo_art.js';

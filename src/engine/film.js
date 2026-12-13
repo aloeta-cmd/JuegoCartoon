@@ -90,10 +90,11 @@ export class Film {
     ctx.restore();
 
     // rayones
-    if (!this.calm) for (const s of this.scratches) {
-      ctx.fillStyle = s.dark ? `rgba(20,10,0,${s.a})` : `rgba(255,245,220,${s.a})`;
-      ctx.fillRect(s.x, 0, s.w, H);
-    }
+    if (!this.calm)
+      for (const s of this.scratches) {
+        ctx.fillStyle = s.dark ? `rgba(20,10,0,${s.a})` : `rgba(255,245,220,${s.a})`;
+        ctx.fillRect(s.x, 0, s.w, H);
+      }
     // polvo
     for (const p of this.specks) {
       ctx.fillStyle = p.dark ? 'rgba(15,8,0,0.7)' : 'rgba(255,250,235,0.7)';
