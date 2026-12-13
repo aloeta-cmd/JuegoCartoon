@@ -73,6 +73,7 @@ export class Film {
 
   // desplazamiento global (vaivén + sacudida)
   offset() {
+    if (this.calm) return [0, 0];
     const s = this.shake;
     return [this.weave.x + (s ? (this.rnd() - 0.5) * s : 0), this.weave.y + (s ? (this.rnd() - 0.5) * s : 0)];
   }
@@ -82,14 +83,14 @@ export class Film {
     if (!this.patterns) this.patterns = this.grains.map((g) => ctx.createPattern(g, 'repeat'));
     // grano
     ctx.save();
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = this.lowGrain ? 0.3 : 0.55;
     ctx.translate(-this.grainOff[0], -this.grainOff[1]);
     ctx.fillStyle = this.patterns[this.grainIdx];
     ctx.fillRect(0, 0, W + 192, H + 192);
     ctx.restore();
 
     // rayones
-    for (const s of this.scratches) {
+    if (!this.calm) for (const s of this.scratches) {
       ctx.fillStyle = s.dark ? `rgba(20,10,0,${s.a})` : `rgba(255,245,220,${s.a})`;
       ctx.fillRect(s.x, 0, s.w, H);
     }
@@ -112,12 +113,12 @@ export class Film {
     // viñeta
     ctx.drawImage(this.vignette, 0, 0);
     // parpadeo del proyector
-    if (this.flicker > 0.005) {
+    if (this.flicker > 0.005 && !this.calm) {
       ctx.fillStyle = `rgba(20,10,0,${this.flicker})`;
       ctx.fillRect(0, 0, W, H);
     }
     if (this.flash > 0) {
-      ctx.fillStyle = `rgba(255,250,230,${Math.min(0.85, this.flash)})`;
+      ctx.fillStyle = `rgba(255,250,230,${Math.min(this.calm ? 0.18 : 0.85, this.flash)})`;
       ctx.fillRect(0, 0, W, H);
     }
   }

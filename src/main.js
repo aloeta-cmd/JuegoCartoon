@@ -11,6 +11,7 @@ import { TownMap } from './game/map.js';
 import { TitleCard } from './game/titlecard.js';
 import { Ending } from './game/ending.js';
 import { save } from './game/save.js';
+import { settings } from './game/settings.js';
 import { cardText } from './engine/ink.js';
 import { setupPwa } from './pwa.js';
 
@@ -83,13 +84,44 @@ function resize() {
   // resolución interna limitada para mantener 60 FPS en móviles
   const dpr = Math.min(devicePixelRatio || 1, 2);
   let bw = cssW * dpr;
-  if (bw > 1920) bw = 1920;
+  if (bw > maxBackingW()) bw = maxBackingW();
   const k = bw / W;
   canvas.width = Math.round(W * k);
   canvas.height = Math.round(H * k);
   app.scale = k;
   app.portrait = vh > vw && app.input.usingTouch;
 }
+// calidad: alta 1920 px · baja 960 px · auto (en móvil empieza en 1280 y baja si el ritmo cae)
+let autoCap = null;
+function maxBackingW() {
+  const q = settings.get('quality');
+  if (q === 'alta') return 1920;
+  if (q === 'baja') return 960;
+  if (autoCap == null) autoCap = app.input.usingTouch ? 1280 : 1920;
+  return autoCap;
+}
+app.applySettings = () => {
+  app.film.calm = settings.get('calm');
+  app.film.lowGrain = settings.get('quality') === 'baja' || (autoCap != null && autoCap <= 960);
+  app.audio.setVolumes(settings.get('musicVol'), settings.get('sfxVol'));
+  resize();
+};
+settings.onChange = () => app.applySettings();
+
+// instalar como aplicación (si el navegador lo ofrece)
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  app.installPrompt = e;
+});
+addEventListener('appinstalled', () => (app.installPrompt = null));
+app.install = () => {
+  const p = app.installPrompt;
+  if (!p) return false;
+  p.prompt();
+  p.userChoice.finally(() => (app.installPrompt = null));
+  return true;
+};
+
 app.input.toLogical = (cx, cy) => {
   const r = canvas.getBoundingClientRect();
   return [((cx - r.left) / r.width) * W, ((cy - r.top) / r.height) * H];
@@ -97,6 +129,7 @@ app.input.toLogical = (cx, cy) => {
 addEventListener('resize', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 200));
 resize();
+app.applySettings();
 
 // Depuración: ?debug expone el estado del juego en la consola
 if (new URLSearchParams(location.search).has('debug')) window.__chispa = app;
@@ -125,8 +158,22 @@ function frame(now) {
     steps++;
   }
   if (steps === 5) acc = 0;
+  adapt(dt);
   boil.update(clock);
   render();
+}
+
+// si el ritmo cae de forma sostenida, se baja la resolución interna (sólo en «auto»)
+let slow = 0;
+function adapt(dt) {
+  if (settings.get('quality') !== 'auto' || document.hidden) return;
+  if (dt > 1 / 45) slow += dt;
+  else slow = Math.max(0, slow - dt * 0.5);
+  if (slow > 3 && autoCap > 960) {
+    autoCap = autoCap > 1280 ? 1280 : 960;
+    slow = 0;
+    app.applySettings();
+  }
 }
 
 function render() {

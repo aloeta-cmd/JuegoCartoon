@@ -103,6 +103,18 @@ export class Results {
     ctx.font = `bold ${fs}px Georgia, serif`;
     while (ctx.measureText(r.boss.headline).width > w - 50 && fs > 22) ctx.font = `bold ${--fs}px Georgia, serif`;
     ctx.fillText(r.boss.headline, W / 2, y0 + 124);
+    if (r.easy || r.coop) {
+      ctx.save();
+      ctx.translate(x0 + w - 85, y0 + h - 30);
+      ctx.rotate(0.18);
+      ctx.strokeStyle = '#3f8f86';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-60, -16, 120, 32);
+      ctx.fillStyle = '#3f8f86';
+      ctx.font = 'bold 13px Georgia, serif';
+      ctx.fillText(r.easy && r.coop ? 'MATINÉ A DÚO' : r.easy ? 'MATINÉ' : 'A DÚO', 0, 5);
+      ctx.restore();
+    }
 
     // "fotografía"
     const px = x0 + 30;

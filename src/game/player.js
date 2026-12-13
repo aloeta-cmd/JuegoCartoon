@@ -3,6 +3,7 @@ import { jit, INK } from '../engine/ink.js';
 import { ChispaAnim } from './chispa_anim.js';
 import { drawChispa, drawGhost } from './chispa_art.js';
 import { drawPabilo } from './pabilo_art.js';
+import { settings } from './settings.js';
 import { W, GROUND, COL, clamp } from './consts.js';
 
 export const WEAPONS = [
@@ -35,8 +36,8 @@ export class Player {
     this.onGround = true;
     this.coyote = 0;
     this.jumpBuf = 0;
-    this.hp = 3;
-    this.maxHp = 3;
+    this.maxHp = settings.get('easy') ? 5 : 3;
+    this.hp = this.maxHp;
     this.iframes = 0;
     this.dashT = 0;
     this.dashCd = 0;
@@ -142,7 +143,7 @@ export class Player {
       this.flashT -= dt;
       if (this.flashT <= 0) this.flashCd = FLASH_CD;
     } else if (pressed('flash') && this.flashCd <= 0) {
-      this.flashT = FLASH_WIN;
+      this.flashT = FLASH_WIN * (settings.get('easy') ? 1.5 : 1);
       this.game.audio.sfx('flashTry');
     }
 
@@ -225,7 +226,7 @@ export class Player {
       this.game.audio.sfx('tick');
     }
 
-    this.shooting = held('shoot');
+    this.shooting = held('shoot') || (settings.get('autofire') && !this.locked && !this.dead);
     if (this.shooting && this.fireCd <= 0) this.fire();
 
     if (pressed('super') && this.meter >= METER_MAX) this.fogonazo();

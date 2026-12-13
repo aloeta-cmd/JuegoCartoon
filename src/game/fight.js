@@ -17,6 +17,7 @@ export const BOSSES = {
   polilla: { def: POLILLA, Boss: Polilla, Stage: CineStage },
 };
 import { drawPanel, drawMenuList, tapList } from './ui.js';
+import { settings } from './settings.js';
 
 export class Fight {
   constructor(app, id = 'nubarrona') {
@@ -253,6 +254,7 @@ export class Fight {
           flashes: sum('flashes'),
           supers: sum('supers'),
           coop: this.coop,
+          easy: settings.get('easy'),
           hp: this.player.hp,
           ...(this.level ? this.level.stats() : {}),
         });
@@ -337,7 +339,7 @@ export class Fight {
         }
       }
       if (!dead && boss.hit(s.x, s.y, s.r)) {
-        boss.damage(s.dmg);
+        boss.damage(s.dmg * (settings.get('easy') ? 1.3 : 1));
         this.fx.burst(s.x, s.y, s.kind === 'beam' ? '#fff6c8' : '#ffe9a8');
         if (s.kind === 'beam') {
           this.fx.word(s.x, s.y - 30, '¡PUM!', '#fff6c8', 28);
@@ -489,7 +491,19 @@ export class Fight {
   }
 
   drawBullets(ctx) {
+    const hi = settings.get('contrast');
     for (const b of this.bullets) {
+      if (hi && !b.noHit) {
+        // contorno de alto contraste
+        ctx.strokeStyle = b.hp > 0 ? '#ff3b6b' : '#ff2a1a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 6 + Math.sin(this.t * 12) * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#fffbe8';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
       if (b.draw) {
         b.draw(ctx, b, this.t);
         continue;

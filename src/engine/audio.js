@@ -104,6 +104,15 @@ export class Audio {
     this.lastHit = 0;
   }
 
+  // volúmenes 0..3 para música y efectos
+  setVolumes(music, sfx) {
+    this.vols = [music, sfx];
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.music.gain.setTargetAtTime(0.55 * (music / 3), t, 0.05);
+    this.fx.gain.setTargetAtTime(0.7 * (sfx / 3), t, 0.05);
+  }
+
   init() {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') this.ctx.resume();
@@ -140,6 +149,7 @@ export class Audio {
     this.fx = ctx.createGain();
     this.fx.gain.value = 0.7;
     this.fx.connect(this.master);
+    this.setVolumes(this.vols?.[0] ?? 3, this.vols?.[1] ?? 3);
 
     // ruido blanco reutilizable
     const len = ctx.sampleRate * 2;

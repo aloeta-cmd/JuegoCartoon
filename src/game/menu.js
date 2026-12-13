@@ -6,15 +6,40 @@ import { W, H, COL } from './consts.js';
 import { drawPanel, drawMenuList, tapList } from './ui.js';
 import { Player } from './player.js';
 import { save } from './save.js';
+import { settings } from './settings.js';
+
+// Opciones de accesibilidad: [clave, nombre, valores, etiquetas]
+const OPTS = [
+  ['easy', 'Modo Matiné (fácil)', [false, true], ['no', 'sí']],
+  ['calm', 'Efectos suaves', [false, true], ['no', 'sí']],
+  ['contrast', 'Proyectiles resaltados', [false, true], ['no', 'sí']],
+  ['autofire', 'Disparo automático', [false, true], ['no', 'sí']],
+  ['musicVol', 'Música', [0, 1, 2, 3], ['muda', '▮', '▮▮', '▮▮▮']],
+  ['sfxVol', 'Efectos de sonido', [0, 1, 2, 3], ['mudos', '▮', '▮▮', '▮▮▮']],
+  ['quality', 'Calidad', ['auto', 'alta', 'baja'], ['automática', 'alta', 'baja (móvil lento)']],
+];
+const OPT_HINT = {
+  easy: '5 bombillas, Destello más amplio y más daño a los jefes',
+  calm: 'sin sacudidas de cámara, destellos fuertes ni parpadeo',
+  contrast: 'contorno rojo y blanco en todo lo que hace daño',
+  autofire: 'Chispa dispara sin mantener el botón',
+  musicVol: 'volumen de la orquesta',
+  sfxVol: 'volumen de los efectos',
+  quality: 'resolución interna; «automática» se adapta al dispositivo',
+};
 
 const ITEMS = [
   { label: 'Mapa de Villa Farolillo', go: 'map' },
   { label: 'Jugadores', go: 'coop' },
+  { label: 'Opciones', go: 'options' },
   { label: 'Cómo se juega', go: 'help' },
-  { label: 'Música', go: 'music' },
   { label: 'Pantalla completa', go: 'fs' },
   { label: 'Borrar progreso', go: 'reset' },
 ];
+
+function menuItems(app) {
+  return app.installPrompt ? [...ITEMS, { label: 'Instalar el juego', go: 'install' }] : ITEMS;
+}
 
 export class Menu {
   constructor(app) {
@@ -59,6 +84,9 @@ export class Menu {
       }
       return;
     }
+    if (this.mode === 'options') return this.updateOptions(inp);
+    const ITEMS = menuItems(this.app);
+    if (this.sel >= ITEMS.length) this.sel = 0;
     if (inp.pressed('up') || inp.pressed('down')) this.confirmReset = false;
     if (inp.pressed('up')) {
       this.sel = (this.sel + ITEMS.length - 1) % ITEMS.length;
@@ -68,7 +96,7 @@ export class Menu {
       this.sel = (this.sel + 1) % ITEMS.length;
       audio.sfx('tick');
     }
-    const tapped = tapList(inp.tap, ITEMS.length, W / 2 + 60, 250, 40);
+    const tapped = tapList(inp.tap, ITEMS.length, W / 2 + 60, 246, 38);
     if (tapped >= 0) this.sel = tapped;
     if (inp.ok() || tapped >= 0) {
       const it = ITEMS[this.sel];
@@ -80,6 +108,10 @@ export class Menu {
       }
       audio.sfx('select');
       if (it.go === 'map') this.app.goMap();
+      else if (it.go === 'options') {
+        this.mode = 'options';
+        this.osel = 0;
+      } else if (it.go === 'install') this.app.install();
       else if (it.go === 'coop') {
         this.app.coop = !this.app.coop;
         localStorage.setItem('chispa.coop', this.app.coop ? '1' : '0');
@@ -145,8 +177,9 @@ export class Menu {
     } else if (this.mode === 'menu') {
       drawPanel(ctx, W / 2 + 60, 370, 470, 310, 6300);
       const audio = this.app.audio;
+      const ITEMS = menuItems(this.app);
       const labels = ITEMS.map((it) => (it.go === 'music' ? `Música: ${audio.musicOn ? 'sí' : 'no'}` : it.go === 'coop' ? (this.app.coop ? 'Jugadores: 2 (con Pabilo)' : 'Jugadores: 1') : it.go === 'map' && save.clearedCount() ? `${it.label}  ★${save.totalStars()}` : it.label));
-      drawMenuList(ctx, labels, this.sel, W / 2 + 60, 250, 40, t, ITEMS.map((i) => i.soon));
+      drawMenuList(ctx, labels, this.sel, W / 2 + 60, 246, 38, t, ITEMS.map((i) => i.soon));
       if (this.msgT > 0) {
         starburst(ctx, 820, 230, 70, 12, '#e3b23c', 6400, t);
         cardText(ctx, '¡Ojo!', 820, 230, 22, '#c8442e', INK, 'center', 6410);
@@ -154,7 +187,53 @@ export class Menu {
       }
     } else if (this.mode === 'help') {
       this.drawHelp(ctx);
+    } else if (this.mode === 'options') {
+      this.drawOptions(ctx);
     }
+  }
+
+  updateOptions(inp) {
+    const audio = this.app.audio;
+    const n = OPTS.length + 1;
+    if (inp.pressed('up')) {
+      this.osel = (this.osel + n - 1) % n;
+      audio.sfx('tick');
+    }
+    if (inp.pressed('down')) {
+      this.osel = (this.osel + 1) % n;
+      audio.sfx('tick');
+    }
+    const tapped = tapList(inp.tap, n, W / 2, 214, 36, 300);
+    if (tapped >= 0) this.osel = tapped;
+    const back = inp.pressed('back') || inp.pressed('pause') || ((inp.ok() || tapped >= 0) && this.osel === OPTS.length);
+    if (back) {
+      this.mode = 'menu';
+      audio.sfx('select');
+      return;
+    }
+    let dir = 0;
+    if (inp.pressed('right') || inp.ok() || tapped >= 0) dir = 1;
+    if (inp.pressed('left')) dir = -1;
+    if (dir && this.osel < OPTS.length) {
+      const [k, , vals] = OPTS[this.osel];
+      const i = vals.indexOf(settings.get(k));
+      settings.set(k, vals[(i + dir + vals.length) % vals.length]);
+      audio.sfx('select');
+    }
+  }
+
+  drawOptions(ctx) {
+    drawPanel(ctx, W / 2, 330, 780, 420, 6600);
+    cardText(ctx, 'OPCIONES', W / 2, 160, 30, '#e3b23c', INK, 'center', 6610);
+    const labels = OPTS.map(([k, name, vals, tags]) => `${name}:  ${tags[Math.max(0, vals.indexOf(settings.get(k)))]}`);
+    labels.push('Volver');
+    drawMenuList(ctx, labels, this.osel, W / 2, 214, 36, this.t);
+    const hint = this.osel < OPTS.length ? OPT_HINT[OPTS[this.osel][0]] : '';
+    ctx.font = 'italic 16px Georgia, serif';
+    ctx.fillStyle = '#2a1d12';
+    ctx.textAlign = 'center';
+    ctx.fillText(hint, W / 2, 516);
+    cardText(ctx, this.app.input.usingTouch ? 'Toca una opción para cambiarla' : '◂ ▸ o Intro para cambiar · Retroceso para volver', W / 2, 488, 15, '#fff6c8', INK, 'center', 6620);
   }
 
   drawHelp(ctx) {
