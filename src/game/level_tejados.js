@@ -722,7 +722,7 @@ function arrow(x, y, a) {
   };
 }
 
-function moth(x, y, delay) {
+export function moth(x, y, delay) {
   return {
     kind: 'moth', x, y, vx: -150, vy: 0, r: 16, hp: 2, persist: true, t: -delay, y0: y, state: 'fly', id: (Math.random() * 1e4) | 0,
     update(b, dt, g) {

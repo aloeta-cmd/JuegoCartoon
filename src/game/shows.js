@@ -2,6 +2,7 @@
 import { drawNubarrona } from './nubarrona_art.js';
 import { drawEspantajo } from './espantajo_art.js';
 import { drawHollin, drawMoth } from './tejados_art.js';
+import { drawPolilla } from './polilla_art.js';
 
 export const SHOWS = [
   {
@@ -55,9 +56,13 @@ export const SHOWS = [
     place: 'Cine Gran Farolillo',
     title: 'La Función de Medianoche',
     star: 'Madame Polilla',
-    blurb: 'Alguien se está comiendo la luz del proyector...',
-    ready: false,
+    blurb: 'Alguien se está comiendo la luz del proyector... y canta fatal.',
+    ready: true,
     final: true,
+    needs: ['nubarrona', 'espantajo', 'tejados'],
+    portrait(ctx, x, y, s, t) {
+      drawPolilla(ctx, x, y + 40 * s, s * 0.62, { t, mood: 'diva', id: 8400 });
+    },
   },
 ];
 

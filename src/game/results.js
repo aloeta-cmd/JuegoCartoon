@@ -30,6 +30,7 @@ export class Results {
     this.t = 0;
     this.sel = 0;
     this.newBest = save.record(r.boss.id, this.g, r.time);
+    this.opts = r.boss.final ? ['¡Ver el final!', 'Otra función', 'Volver al mapa'] : ['Otra función', 'Volver al mapa'];
     app.audio.play('title');
     document.body.classList.remove('playing');
   }
@@ -38,15 +39,22 @@ export class Results {
     const inp = this.app.input;
     this.t += dt;
     if (this.t < 1.2) return;
-    if (inp.pressed('up') || inp.pressed('down')) {
-      this.sel = 1 - this.sel;
+    const n = this.opts.length;
+    if (inp.pressed('up')) {
+      this.sel = (this.sel + n - 1) % n;
       this.app.audio.sfx('tick');
     }
-    const tapped = tapList(inp.tap, 2, W / 2 + 250, 468, 38, 140);
+    if (inp.pressed('down')) {
+      this.sel = (this.sel + 1) % n;
+      this.app.audio.sfx('tick');
+    }
+    const tapped = tapList(inp.tap, n, W / 2 + 250, this.listY(), 38, 140);
     if (tapped >= 0) this.sel = tapped;
     if (inp.ok() || tapped >= 0) {
       this.app.audio.sfx('select');
-      if (this.sel === 0) this.app.startFight(this.r.boss.id);
+      const o = this.opts[this.sel];
+      if (o === '¡Ver el final!') this.app.showEnding();
+      else if (o === 'Otra función') this.app.startFight(this.r.boss.id);
       else this.app.goMap();
     }
   }
@@ -68,8 +76,12 @@ export class Results {
     this.drawPaper(ctx);
     ctx.restore();
     if (t > 1.2) {
-      drawMenuList(ctx, ['Otra función', 'Volver al mapa'], this.sel, W / 2 + 250, 468, 38, t);
+      drawMenuList(ctx, this.opts, this.sel, W / 2 + 250, this.listY(), 38, t);
     }
+  }
+
+  listY() {
+    return this.opts.length > 2 ? 446 : 468;
   }
 
   drawPaper(ctx) {
@@ -87,7 +99,9 @@ export class Results {
     ctx.fillText('EDICIÓN EXTRA  ·  MEDIANOCHE  ·  2 CÉNTIMOS', W / 2, y0 + 68);
     ctx.fillRect(x0 + 20, y0 + 76, w - 40, 3);
     ctx.fillRect(x0 + 20, y0 + 82, w - 40, 1);
-    ctx.font = 'bold 38px Georgia, serif';
+    let fs = 38;
+    ctx.font = `bold ${fs}px Georgia, serif`;
+    while (ctx.measureText(r.boss.headline).width > w - 50 && fs > 22) ctx.font = `bold ${--fs}px Georgia, serif`;
     ctx.fillText(r.boss.headline, W / 2, y0 + 124);
 
     // "fotografía"

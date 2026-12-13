@@ -9,6 +9,7 @@ import { Fight } from './game/fight.js';
 import { Results } from './game/results.js';
 import { TownMap } from './game/map.js';
 import { TitleCard } from './game/titlecard.js';
+import { Ending } from './game/ending.js';
 import { save } from './game/save.js';
 import { cardText } from './engine/ink.js';
 import { setupPwa } from './pwa.js';
@@ -34,6 +35,9 @@ const app = {
   goMap() {
     this.audio.init();
     this.scene = new TownMap(this);
+  },
+  showEnding() {
+    this.scene = new Ending(this);
   },
   showTitleCard(id) {
     this.audio.init();

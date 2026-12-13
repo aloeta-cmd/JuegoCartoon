@@ -82,8 +82,14 @@ export class TownMap {
     const s = SHOWS[this.sel];
     const audio = this.app.audio;
     if (!s.ready) {
-      this.msg = s.final ? '¡El estreno de medianoche aún se está rodando!' : '¡Esta función aún está en el taller de dibujo!';
+      this.msg = '¡Esta función aún está en el taller de dibujo!';
       this.msgT = 2;
+      audio.sfx('warn');
+      return;
+    }
+    if (locked(s)) {
+      this.msg = 'Supera las tres funciones para el gran estreno';
+      this.msgT = 2.2;
       audio.sfx('warn');
       return;
     }
@@ -224,7 +230,7 @@ export class TownMap {
     ctx.lineTo(mx, my - 62);
     ctx.stroke();
     const wave = Math.sin(t * 6 + i) * 4;
-    const flagCol = !s.ready ? '#8d8070' : rec?.cleared ? '#e3b23c' : '#c8442e';
+    const flagCol = !s.ready || locked(s) ? '#8d8070' : rec?.cleared ? '#e3b23c' : '#c8442e';
     inkPoly(ctx, [[mx, my - 62], [mx + 38, my - 54 + wave], [mx, my - 42]], flagCol, 2.5, 7800 + i);
     cardText(ctx, String(s.num), mx + 14, my - 52 + wave * 0.5, 14, '#fff6c8', INK, 'center', 7810 + i);
     // medallón con la nota
@@ -234,6 +240,17 @@ export class TownMap {
         const sy = y + 22 + (k === 1 ? 4 : 0);
         drawStar(ctx, sx, sy, 10, k < rec.stars ? '#f3c443' : '#e9dcc0', 7820 + i * 5 + k);
       }
+    }
+    if (locked(s)) {
+      // candado de estreno
+      ctx.save();
+      ctx.translate(x, y - 70);
+      inkPoly(ctx, [[-60, -14], [60, -14], [60, 12], [-60, 12]], '#2c1f3a', 2.5, 7860 + i);
+      ctx.font = 'bold 13px Georgia, serif';
+      ctx.fillStyle = '#f2c46d';
+      ctx.textAlign = 'center';
+      ctx.fillText(`ESTRENO  ${s.needs.filter((n) => save.cleared(n)).length}/${s.needs.length}`, 0, 4);
+      ctx.restore();
     }
     if (!s.ready) {
       // tablones de «próximamente»
@@ -266,13 +283,17 @@ export class TownMap {
     if (rec?.cleared && rec.time) line += `   ·   mejor tiempo ${fmt(rec.time)}`;
     ctx.fillText(line, W / 2, H - 50);
     const touch = this.app.input.usingTouch;
-    const hint = !s.ready ? 'Próximamente en este cine' : touch ? 'Toca para entrar' : 'Intro / A para entrar  ·  ◂ ▸ para caminar';
+    const hint = !s.ready ? 'Próximamente en este cine' : locked(s) ? 'Supera las tres funciones para desbloquear el gran final' : touch ? 'Toca para entrar' : 'Intro / A para entrar  ·  ◂ ▸ para caminar';
     if (Math.floor(t * 2) % 2 === 0 || !s.ready) cardText(ctx, hint, W / 2, H - 24, 15, '#fff6c8', INK, 'center', 7920);
     if (this.msgT > 0) {
       starburst(ctx, W / 2, H / 2 - 30, 90, 14, '#e3b23c', 7930, t);
       cardText(ctx, this.msg, W / 2, H / 2 - 30, 20, '#fff6c8', INK, 'center', 7940);
     }
   }
+}
+
+function locked(s) {
+  return !!s.needs && !s.needs.every((n) => save.cleared(n));
 }
 
 function fmt(sec) {

@@ -66,6 +66,19 @@ export const SONGS = {
     ],
     form: [0, 1, 0, 2],
   },
+  final: {
+    tempo: 176,
+    key: 53, // Fa menor-ish: tango de diva que acaba en hot jazz
+    lead: 'clarinet',
+    seed: 88,
+    bars: [
+      [0, 'm6'], [0, 'm6'], [7, '7'], [7, '7'],
+      [5, 'm6'], [5, 'm6'], [0, 'm6'], [7, '7'],
+      [8, '7'], [7, '7'], [0, 'm6'], [2, 'dim'],
+      [5, 'm6'], [7, '7'], [0, 'm6'], [[7, '7'], [0, 'm6']],
+    ],
+    form: [0, 1, 0, 2],
+  },
   menu: {
     tempo: 128,
     key: 58, // Si bemol

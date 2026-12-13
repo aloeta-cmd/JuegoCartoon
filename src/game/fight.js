@@ -8,11 +8,13 @@ import { Espantajo, ESPANTAJO } from './boss_espantajo.js';
 import { PlazaStage } from './stage_plaza.js';
 import { MaizalStage } from './stage_maizal.js';
 import { TejadosLevel, TejadosStage, TEJADOS } from './level_tejados.js';
+import { Polilla, POLILLA, CineStage } from './boss_polilla.js';
 
 export const BOSSES = {
   nubarrona: { def: NUBARRONA, Boss: Nubarrona, Stage: PlazaStage },
   espantajo: { def: ESPANTAJO, Boss: Espantajo, Stage: MaizalStage },
   tejados: { def: TEJADOS, Boss: TejadosLevel, Stage: TejadosStage },
+  polilla: { def: POLILLA, Boss: Polilla, Stage: CineStage },
 };
 import { drawPanel, drawMenuList, tapList } from './ui.js';
 

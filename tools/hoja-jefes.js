@@ -2,6 +2,8 @@
 import { boil } from '../src/engine/ink.js';
 import { drawNubarrona, NPAL } from '../src/game/nubarrona_art.js';
 import { drawEspantajo, drawCrow, drawCob, drawPopcorn, strawTuft, EPAL } from '../src/game/espantajo_art.js';
+import { drawPolilla, drawNote, PPAL } from '../src/game/polilla_art.js';
+import { drawHollin, drawVeleta, drawMoth, drawTicket, drawFarol, TPAL } from '../src/game/tejados_art.js';
 
 const who = new URLSearchParams(location.search).get('who') || 'nubarrona';
 const W = 2400;
@@ -17,6 +19,8 @@ const INKC = '#2a1d12';
 paper();
 
 if (who === 'nubarrona') nubarrona();
+else if (who === 'polilla') polilla();
+else if (who === 'tejados') tejados();
 else espantajo();
 document.title = 'listo';
 
@@ -99,6 +103,56 @@ function espantajo() {
 
   section('6 · PALETA', 60, 1520);
   swatches([['Guerrera', EPAL.jacket], ['Guerrera sombra', EPAL.jacketSh], ['Saco', EPAL.sack], ['Saco sombra', EPAL.sackSh], ['Paja', EPAL.straw], ['Paja sombra', EPAL.strawSh], ['Botón', EPAL.button], ['Latón', EPAL.brass], ['Cuervo', EPAL.crow]], 80, 1550);
+}
+
+function polilla() {
+  header('MADAME POLILLA', 'Jefa final · «La Función de Medianoche»', 'Diva del cine mudo que se come la luz: antifaz, tiara de antenas, boa, impertinentes y abanico');
+  section('1 · MODELO', 60, 210);
+  at(470, 640, 1.65, () => drawPolilla(ctx, 0, 0, 1, { t: 0.2, mood: 'diva', arms: 'pose', flap: 0.55, id: 1 }));
+  note(['Cuatro brazos de manguera con guantes de ópera', 'Ocelos de las alas = bobinas de cine (brillan al atacar)', 'El antifaz es su dibujo natural de polilla', 'Alas en dos tonos con borde festoneado'], 80, 1010);
+  section('2 · ACTITUDES', 960, 210);
+  const poses = [
+    ['Dirige el polvo', { mood: 'diva', arms: 'conduct', flap: 0.9 }],
+    ['¡Luces!', { mood: 'angry', arms: 'pose', glow: 1, flap: 0.2 }],
+    ['Hambrienta', { mood: 'hungry', arms: 'reach', eyeGlow: true }],
+    ['Aria', { mood: 'sing', arms: 'clasp', torn: true }],
+  ];
+  poses.forEach(([n, o], i) => {
+    const x = 1110 + (i % 2) * 560;
+    const y = 470 + Math.floor(i / 2) * 470;
+    at(x, y, 0.95, () => drawPolilla(ctx, 0, 0, 1, { t: 0.3 + i * 0.2, look: [-0.6, 0.2], id: 10 + i * 20, ...o }));
+    text(n, x, y + 190, 22, INKC, 'center', 'bold');
+  });
+  section('3 · DERROTA', 60, 1120);
+  at(300, 1310, 0.8, () => drawPolilla(ctx, 0, 0, 1, { t: 0.9, mood: 'ko', arms: 'faint', flap: 0.15, torn: true, id: 90 }));
+  section('4 · NOTAS', 620, 1120);
+  at(700, 1260, 2.4, () => drawNote(ctx, 0, 0, 10, 0.2, false));
+  at(820, 1260, 2.4, () => drawNote(ctx, 0, 0, 10, 0.5, true));
+  section('5 · PALETA', 60, 1520);
+  swatches([['Cuerpo', PPAL.body], ['Cuerpo sombra', PPAL.bodySh], ['Ala', PPAL.wing], ['Ala sombra', PPAL.wingSh], ['Rosa', PPAL.rose], ['Boa', PPAL.fur], ['Antifaz', PPAL.mask], ['Guante', PPAL.glove], ['Oro', PPAL.gold]], 80, 1550);
+}
+
+function tejados() {
+  header('LA PANDILLA', 'Los Tejados · enemigos y objetos', 'Hollines, gallos veleta de hojalata y polillas traviesas; entradas doradas y faroles');
+  section('1 · HOLLÍN', 60, 210);
+  [['quieto', {}], ['salta', { hop: 1 }], ['enfadado', { mood: 'mad' }], ['¡puf!', { hurt: true }]].forEach(([n, o], i) => {
+    at(160 + i * 220, 560, 3, () => drawHollin(ctx, 0, 0, 1, { t: 0.2 + i * 0.3, look: [-1, 0.2], id: 10 + i * 10, ...o }));
+    text(n, 160 + i * 220, 610, 20, INKC, 'center', 'italic');
+  });
+  section('2 · GALLO VELETA', 1000, 210);
+  at(1180, 640, 2.4, () => drawVeleta(ctx, 0, 0, 1, { t: 0.2, ang: 1, id: 100 }));
+  at(1560, 640, 2.4, () => drawVeleta(ctx, 0, 0, 1, { t: 0.2, ang: -1, charge: 0.4, id: 110 }));
+  text('vigila', 1180, 690, 20, INKC, 'center', 'italic');
+  text('¡dispara!', 1560, 690, 20, INKC, 'center', 'italic');
+  section('3 · POLILLAS', 60, 760);
+  at(220, 960, 3, () => drawMoth(ctx, 0, 0, 1, { t: 0.2, flip: -1, id: 200 }));
+  at(520, 960, 3, () => drawMoth(ctx, 0, 0, 1, { t: 0.5, flip: -1, dive: true, rot: 0.5, id: 210 }));
+  section('4 · ENTRADA Y FAROL', 1000, 760);
+  at(1150, 960, 3, () => drawTicket(ctx, 0, 0, 0, 300));
+  at(1450, 1080, 1.6, () => drawFarol(ctx, 0, 0, false, 0, 310));
+  at(1700, 1080, 1.6, () => drawFarol(ctx, 0, 0, true, 0, 320));
+  section('5 · PALETA', 60, 1520);
+  swatches([['Hollín', TPAL.soot], ['Hojalata', TPAL.tin], ['Hojalata sombra', TPAL.tinSh], ['Polilla', TPAL.moth], ['Ala', TPAL.mothWing], ['Oro', TPAL.gold], ['Ladrillo', TPAL.brick], ['Farol', TPAL.lamp]], 80, 1550);
 }
 
 // ---------------------------------------------------------------------------
