@@ -9,6 +9,7 @@ import { shaded } from './chispa_art.js';
 import DATA from '../content/shows/tejados.js';
 import { moth } from './enemy_moth.js';
 import { drawHollin, drawVeleta, drawArrow, drawMoth, drawTicket, drawFarol, TPAL } from './tejados_art.js';
+import { tr } from '../i18n/index.js';
 
 export function photo(ctx, x, y, s, t) {
   drawHollin(ctx, x - 40 * s, y + 40 * s, s * 1.4, { t, hurt: true, id: 7400 });
@@ -467,7 +468,7 @@ export class TejadosLevel {
             p.y = roofAt(this.check) - 2;
             g.camX = clamp(this.check - 360, 0, WORLD_W - W);
           }
-          g.fx.word(p.x, p.y - 90, '¡UPS!', '#fff6c8', 30);
+          g.fx.word(p.x, p.y - 90, tr('¡UPS!'), '#fff6c8', 30);
         }
       }
       if (p.dead && p.y > PIT_Y + 400) p.vy = 0;
@@ -478,7 +479,7 @@ export class TejadosLevel {
           this.checkOn[i] = true;
           this.check = cx + 10;
           g.audio.sfx('select');
-          g.fx.word(cx, roofAt(cx) - 150, '¡FAROL ENCENDIDO!', '#fff0a8', 24);
+          g.fx.word(cx, roofAt(cx) - 150, tr('¡FAROL ENCENDIDO!'), '#fff0a8', 24);
         }
       });
 
@@ -489,7 +490,7 @@ export class TejadosLevel {
         if (Math.hypot(cx - tk.x, cy - tk.y) < 34) {
           tk.got = true;
           g.audio.sfx('fanfare');
-          g.fx.word(tk.x, tk.y - 30, `¡ENTRADA ${this.tickets.filter((t) => t.got).length}/${TICKETS.length}!`, TPAL.gold, 24);
+          g.fx.word(tk.x, tk.y - 30, tr('¡ENTRADA {n}/{total}!', { n: this.tickets.filter((k) => k.got).length, total: TICKETS.length }), TPAL.gold, 24);
           g.fx.ring(tk.x, tk.y, TPAL.gold);
         }
       }
@@ -534,7 +535,7 @@ export class TejadosLevel {
       this.hp = 0;
       g.clearBullets();
       g.film.flash = 0.6;
-      g.fx.word(GOAL_X, 220, '¡LLEGÓ A LA FUNCIÓN!', '#fff6c8', 34);
+      g.fx.word(GOAL_X, 220, tr('¡LLEGÓ A LA FUNCIÓN!'), '#fff6c8', 34);
       g.onBossKO();
     }
   }
@@ -617,9 +618,9 @@ export class TejadosLevel {
       ctx.fillStyle = INK;
       ctx.font = 'bold 15px Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText('AL CINE  ➜', 0, -96);
+      ctx.fillText(tr('AL CINE  ➜'), 0, -96);
       ctx.font = 'italic 12px Georgia, serif';
-      ctx.fillText('¡no mires abajo!', 0, -78);
+      ctx.fillText(tr('¡no mires abajo!'), 0, -78);
       ctx.restore();
     }
     // marquesina del cine en la azotea final
@@ -659,8 +660,8 @@ export class TejadosLevel {
       ctx.arc(bx, by, 4, 0, Math.PI * 2);
       ctx.fill();
     }
-    cardText(ctx, 'CINE GRAN FAROLILLO', 0, -186, 30, '#f2c46d', INK, 'center', 9400);
-    cardText(ctx, 'hoy: ¡CHISPA!', 0, -152, 18, '#fff6c8', INK, 'center', 9410);
+    cardText(ctx, tr('CINE GRAN FAROLILLO'), 0, -186, 30, '#f2c46d', INK, 'center', 9400);
+    cardText(ctx, tr('hoy: ¡CHISPA!'), 0, -152, 18, '#fff6c8', INK, 'center', 9410);
     ctx.restore();
     // banderín de meta
     ctx.save();
@@ -762,7 +763,7 @@ function hollin(x, y, spawner) {
     onDeath(g, b) {
       spawner.alive--;
       g.level.kills++;
-      g.fx.word(b.x, b.y - 60, '¡PUF!', '#fff6c8', 24);
+      g.fx.word(b.x, b.y - 60, tr('¡PUF!'), '#fff6c8', 24);
       for (let i = 0; i < 8; i++) g.fx.puff(b.x + rand(-18, 18), b.y - 30 + rand(-18, 18), rand(8, 14), 'rgba(40,36,48,0.9)');
     },
     onAbsorb(g, b) {
@@ -826,7 +827,7 @@ function vane(v) {
       g.level.kills++;
       g.audio.sfx('boom');
       g.film.shake = 6;
-      g.fx.word(b.x, b.y - 50, '¡CLONC!', '#b6e0cf', 30);
+      g.fx.word(b.x, b.y - 50, tr('¡CLONC!'), '#b6e0cf', 30);
       for (let i = 0; i < 6; i++) g.fx.burst(b.x + rand(-30, 30), b.y + rand(-30, 30), '#b6e0cf');
     },
     onAbsorb() {},

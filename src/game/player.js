@@ -5,6 +5,7 @@ import { drawChispa, drawGhost } from './chispa_art.js';
 import { drawPabilo } from './pabilo_art.js';
 import { settings } from './settings.js';
 import { W, GROUND, COL, clamp } from './consts.js';
+import { tr } from '../i18n/index.js';
 
 export const WEAPONS = [
   { id: 'chispazo', name: 'Chispazo', rate: 0.11, color: COL.glow },
@@ -322,7 +323,7 @@ export class Player {
     g.audio.sfx('flash');
     g.hitstop = 0.07;
     const [cx, cy] = this.center();
-    g.fx.word(cx, cy - 46, '¡ZAS!');
+    g.fx.word(cx, cy - 46, tr('¡ZAS!'));
     g.fx.ring(cx, cy, COL.glowHot);
     // contragolpe inmediato: rayo reflejado hacia el jefe
     const t = g.boss?.aimPoint?.(cx, cy);

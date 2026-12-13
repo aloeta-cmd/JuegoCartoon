@@ -8,6 +8,7 @@ const DEF = {
   sfxVol: 3, // 0..3
   musicVol: 3, // 0..3
   quality: 'auto', // auto | alta | baja
+  lang: 'auto', // auto | es | en
 };
 
 const data = { ...DEF };

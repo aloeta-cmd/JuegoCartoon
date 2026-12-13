@@ -6,6 +6,8 @@ import { Fx } from './fx.js';
 import { getShow, hasShow } from './registry.js';
 import { drawPanel, drawMenuList, tapList } from './ui.js';
 import { settings } from './settings.js';
+import { decoTitle } from './deco.js';
+import { tr } from '../i18n/index.js';
 
 export class Fight {
   constructor(app, id = 'nubarrona') {
@@ -18,6 +20,78 @@ export class Fight {
     const key = 'stage_' + this.id;
     this.stage = app.cache[key] || (app.cache[key] = new this.entry.Stage());
     this.reset();
+  }
+
+  // jefe con squash & stretch y estela («smear») al soltar un ataque
+  drawBoss(ctx) {
+    const b = this.boss;
+    const sq = b.squash?.() || [1, 1];
+    const [ax, ay] = b.anchor?.() || [b.x, b.y];
+    const withScale = (fn) => {
+      if (sq[0] === 1 && sq[1] === 1) return fn();
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.scale(sq[0], sq[1]);
+      ctx.translate(-ax, -ay);
+      fn();
+      ctx.restore();
+    };
+    if (b.release > 0.35 && !b.ko && !settings.get('calm')) {
+      // copias fantasma desplazadas hacia atrás: el «smear» de los dibujos animados
+      const dx = -Math.cos(b.smearDir);
+      const dy = -Math.sin(b.smearDir);
+      for (const [d, a] of [
+        [26, 0.12],
+        [13, 0.22],
+      ]) {
+        ctx.save();
+        ctx.globalAlpha = a * b.release;
+        ctx.translate(dx * d * b.release, dy * d * b.release);
+        withScale(() => b.draw(ctx));
+        ctx.restore();
+      }
+      // líneas de velocidad
+      ctx.save();
+      ctx.strokeStyle = 'rgba(27,19,12,0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      for (let i = -2; i <= 2; i++) {
+        const ox = ax - dy * i * 22 + dx * 70;
+        const oy = ay + dx * i * 22 + dy * 70 - 40;
+        const len = (40 + (i % 2 ? 0 : 20)) * b.release;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + dx * len, oy + dy * len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    withScale(() => b.draw(ctx));
+  }
+
+  // «impact frame»: 2 fotogramas de alto contraste en los golpes grandes (no en efectos suaves)
+  impact(x, y) {
+    if (settings.get('calm')) return;
+    this.impactT = 2 / 24;
+    this.impactAt = [x - this.camX, y];
+    this.hitstop = Math.max(this.hitstop, 0.1);
+  }
+
+  drawImpact(ctx) {
+    if (!(this.impactT > 0)) return;
+    const first = this.impactT > 1 / 24;
+    const [x, y] = this.impactAt;
+    ctx.save();
+    ctx.fillStyle = first ? '#0a0604' : '#fff6dc';
+    ctx.fillRect(0, 0, W, H);
+    starburst(ctx, x, y, 260, 14, first ? '#fff6dc' : '#0a0604', 4990, this.t * 3);
+    ctx.restore();
+  }
+
+  // el iris se abre y se cierra sobre Chispa
+  irisFocus() {
+    const [x, y] = this.player.center();
+    return [x - this.camX, y];
   }
 
   reset() {
@@ -67,7 +141,7 @@ export class Fight {
     this.film.flash = 1;
     this.film.shake = 14;
     this.audio.sfx('super');
-    this.fx.word(cx, cy - 70, '¡FOGONAZO!', '#fff6c8', 44);
+    this.fx.word(cx, cy - 70, tr('¡FOGONAZO!'), '#fff6c8', 44);
     for (let i = 0; i < 3; i++) this.fx.ring(cx, cy, '#fff6c8');
     this.clearBullets();
     this.boss.hazards = this.boss.hazards.filter((h) => h.warn > 0);
@@ -130,7 +204,7 @@ export class Fight {
     if (!silent) {
       this.audio.sfx('flash');
       this.fx.ring(p.x, p.y - 30, '#fff6c8');
-      this.fx.word(p.x, p.y - 90, '¡REENCENDIDO!', '#fff6c8', 26);
+      this.fx.word(p.x, p.y - 90, tr('¡REENCENDIDO!'), '#fff6c8', 26);
     }
   }
 
@@ -151,14 +225,14 @@ export class Fight {
       ctx.beginPath();
       ctx.arc(x, y, 28, -Math.PI / 2, -Math.PI / 2 + (p.revive / 0.9) * Math.PI * 2);
       ctx.stroke();
-      cardText(ctx, `¡Reenciende a ${p.name}!`, x, y - 40, 14, '#fff6c8', INK, 'center', 4810 + p.slot);
+      cardText(ctx, tr('¡Reenciende a {name}!', { name: p.name }), x, y - 40, 14, '#fff6c8', INK, 'center', 4810 + p.slot);
     }
   }
 
   onPlayerDead(who) {
     if (this.coop && this.players.some((p) => !p.dead)) {
       this.audio.sfx('lose');
-      this.fx.word(who.x, who.y - 90, '¡SE APAGÓ!', '#fff6c8', 28);
+      this.fx.word(who.x, who.y - 90, tr('¡SE APAGÓ!'), '#fff6c8', 28);
       return;
     }
     this.state = 'dead';
@@ -170,6 +244,8 @@ export class Fight {
   onBossKO() {
     this.state = 'ko';
     this.endT = 0;
+    const [ix, iy] = this.boss.anchor?.() || [this.boss.x, this.boss.y];
+    this.impact(ix, iy - 60);
     for (const p of this.players) {
       if (p.dead) this.revivePlayer(p, true);
       p.locked = true;
@@ -193,6 +269,7 @@ export class Fight {
     }
     if (this.paused) return this.updatePause(inp);
 
+    if (this.impactT > 0) this.impactT -= dt;
     if (this.hitstop > 0) {
       this.hitstop -= dt;
       return;
@@ -251,7 +328,7 @@ export class Fight {
   }
 
   updatePause(inp) {
-    const opts = ['Continuar', 'Reintentar', this.audio.musicOn ? 'Música: sí' : 'Música: no', 'Salir al mapa'];
+    const opts = [tr('Continuar'), tr('Reintentar'), this.audio.musicOn ? tr('Música: sí') : tr('Música: no'), tr('Salir al mapa')];
     if (inp.pressed('up')) this.menuSel = (this.menuSel + opts.length - 1) % opts.length;
     if (inp.pressed('down')) this.menuSel = (this.menuSel + 1) % opts.length;
     if (inp.pressed('up') || inp.pressed('down')) this.audio.sfx('tick');
@@ -330,7 +407,7 @@ export class Fight {
         boss.damage(s.dmg * (settings.get('easy') ? 1.3 : 1));
         this.fx.burst(s.x, s.y, s.kind === 'beam' ? '#fff6c8' : '#ffe9a8');
         if (s.kind === 'beam') {
-          this.fx.word(s.x, s.y - 30, '¡PUM!', '#fff6c8', 28);
+          this.fx.word(s.x, s.y - 30, tr('¡PUM!'), '#fff6c8', 28);
           this.film.shake = 5;
         }
         dead = true;
@@ -411,7 +488,7 @@ export class Fight {
     ctx.save();
     ctx.translate(-Math.round(this.camX), 0);
     this.boss.drawHazards(ctx);
-    this.boss.draw(ctx);
+    this.drawBoss(ctx);
     this.drawShadow(ctx);
     for (let i = this.players.length - 1; i >= 0; i--) if (!(this.coop && this.players[i].dead && this.state === 'play')) this.players[i].draw(ctx);
     this.drawWisps(ctx);
@@ -421,6 +498,7 @@ export class Fight {
     this.fx.draw(ctx);
     ctx.restore();
     this.stage.drawRain?.(ctx, this.boss.phase >= 2 && !this.boss.done ? 1 : 0);
+    this.drawImpact(ctx);
     this.drawHud(ctx);
     this.drawCards(ctx);
     if (this.paused) this.drawPause(ctx);
@@ -605,10 +683,10 @@ export class Fight {
       );
     }
     if (p.meter >= METER_MAX)
-      cardText(ctx, this.app.input.usingTouch ? '★ ¡Fogonazo listo!' : '¡Fogonazo listo! (E)', 214, this.app.input.usingTouch ? by + 30 : by - 30, 15, '#fff0a8', INK, 'center', 4200);
+      cardText(ctx, this.app.input.usingTouch ? tr('★ ¡Fogonazo listo!') : tr('¡Fogonazo listo! (E)'), 214, this.app.input.usingTouch ? by + 30 : by - 30, 15, '#fff0a8', INK, 'center', 4200);
     // arma y rayos cargados
     const w = WEAPONS[p.weapon];
-    cardText(ctx, w.name, 290, by - 2, 18, w.color, INK, 'left', 4300);
+    cardText(ctx, tr(w.name), 290, by - 2, 18, w.color, INK, 'left', 4300);
     for (let i = 0; i < p.charged; i++) starburst(ctx, 390 + i * 20, by - 2, 8, 5, '#fff6c8', 4400 + i, this.t * 4);
 
     if (this.coop) cardText(ctx, p.name, 34, (this.app.input.usingTouch ? 40 : H - 34) - 24, 13, p.slot === 1 ? '#ffcc4d' : '#f2b84b', INK, 'left', 4290 + p.slot);
@@ -667,7 +745,7 @@ export class Fight {
         const s = k < 0.15 ? k / 0.15 : 1;
         ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
         starburst(ctx, W / 2, 250, 190 * s, 16, '#e3b23c', 4630, t * 0.5);
-        cardText(ctx, '¡A ESCENA!', W / 2, 250, 64 * s, '#fff6c8', INK, 'center', 4640);
+        cardText(ctx, tr('¡A ESCENA!'), W / 2, 250, 64 * s, '#fff6c8', INK, 'center', 4640);
         ctx.globalAlpha = 1;
       }
     }
@@ -676,11 +754,11 @@ export class Fight {
       if (k > 0.2) {
         const s = Math.min(1, (k - 0.2) / 0.2);
         starburst(ctx, W / 2, 230, 240 * s, 18, '#fff0a8', 4650, k * 0.3);
-        cardText(ctx, this.def.winCard || '¡SE DESPEJÓ!', W / 2, 230, 70 * s, '#c8442e', INK, 'center', 4660);
+        cardText(ctx, this.def.winCard || tr('¡SE DESPEJÓ!'), W / 2, 230, 70 * s, '#c8442e', INK, 'center', 4660);
       }
     }
     if (this.state === 'dead' && this.endT > 0.6) {
-      cardText(ctx, '¡SE FUNDIÓ LA BOMBILLA!', W / 2, 220, 52, '#f3e6c4', INK, 'center', 4670);
+      cardText(ctx, tr('¡SE FUNDIÓ LA BOMBILLA!'), W / 2, 220, 52, '#f3e6c4', INK, 'center', 4670);
     }
   }
 
@@ -688,8 +766,8 @@ export class Fight {
     ctx.fillStyle = 'rgba(15,8,2,0.55)';
     ctx.fillRect(0, 0, W, H);
     drawPanel(ctx, W / 2, H / 2, 380, 300, 4700);
-    cardText(ctx, 'INTERMEDIO', W / 2, H / 2 - 105, 38, '#e3b23c', INK, 'center', 4710);
-    const opts = ['Continuar', 'Reintentar', this.audio.musicOn ? 'Música: sí' : 'Música: no', 'Salir al mapa'];
+    decoTitle(ctx, tr('INTERMEDIO'), W / 2, H / 2 - 112, 32, { id: 4710, t: this.t });
+    const opts = [tr('Continuar'), tr('Reintentar'), this.audio.musicOn ? tr('Música: sí') : tr('Música: no'), tr('Salir al mapa')];
     drawMenuList(ctx, opts, this.menuSel, W / 2, H / 2 - 40, 46, this.t);
   }
 
@@ -697,7 +775,7 @@ export class Fight {
     ctx.fillStyle = 'rgba(15,8,2,0.6)';
     ctx.fillRect(0, 0, W, H);
     drawPanel(ctx, W / 2, H / 2, 600, 330, 4800);
-    cardText(ctx, '¡SE FUNDIÓ LA BOMBILLA!', W / 2, H / 2 - 115, 36, '#c8442e', INK, 'center', 4810);
+    decoTitle(ctx, tr('¡SE FUNDIÓ LA BOMBILLA!'), W / 2, H / 2 - 122, 30, { id: 4810, t: this.t, color: '#f08a5d' });
     ctx.font = 'italic 19px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#3a2a1a';
@@ -705,6 +783,6 @@ export class Fight {
     const pct = Math.round(this.boss.progress * 100);
     ctx.font = 'bold 18px Georgia, serif';
     ctx.fillText(`${this.def.progressLabel}: ${pct}%`, W / 2, H / 2 - 30);
-    drawMenuList(ctx, ['Reintentar', 'Volver al mapa'], this.menuSel, W / 2, H / 2 + 45, 48, this.t);
+    drawMenuList(ctx, [tr('Reintentar'), tr('Volver al mapa')], this.menuSel, W / 2, H / 2 + 45, 48, this.t);
   }
 }

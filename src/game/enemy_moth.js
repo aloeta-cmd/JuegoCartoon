@@ -1,6 +1,7 @@
 // Polilla enemiga (tejados y sobrinas de Madame Polilla): vuela en onda y se lanza en picado.
 import { rand } from './consts.js';
 import { drawMoth } from './tejados_art.js';
+import { tr } from '../i18n/index.js';
 
 export function moth(x, y, delay) {
   return {
@@ -45,7 +46,7 @@ export function moth(x, y, delay) {
     },
     onDeath(g, b) {
       if (g.level) g.level.kills++;
-      g.fx.word(b.x, b.y - 30, '¡PFF!', '#d9cbe4', 22);
+      g.fx.word(b.x, b.y - 30, tr('¡PFF!'), '#d9cbe4', 22);
       for (let i = 0; i < 5; i++) g.fx.puff(b.x + rand(-10, 10), b.y + rand(-10, 10), 6, 'rgba(217,203,228,0.9)');
     },
     onAbsorb(g, b) {

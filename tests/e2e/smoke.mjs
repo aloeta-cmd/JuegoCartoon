@@ -44,7 +44,8 @@ const isResults = () => !!(window.__chispa?.scene?.g && window.__chispa.scene.r)
 async function playShow(page, id) {
   step = `función ${id}`;
   await page.evaluate((id) => window.__chispa.showTitleCard(id), id);
-  await page.waitForTimeout(400);
+  await waitFor(page, () => !window.__chispa.director.phase, null, 'la tarjeta de título');
+  await page.waitForTimeout(800);
   await page.keyboard.press('Enter'); // saltar la tarjeta
   await waitFor(page, isFight, null, 'el combate');
   await waitFor(page, () => window.__chispa.scene.state === 'play', null, 'el «¡ADELANTE!»', 6000);
@@ -105,7 +106,7 @@ try {
   step = 'error de carga';
   await page.route(/boss_espantajo-.*\.js$/, (r) => r.abort());
   await page.evaluate(() => window.__chispa.startFight('espantajo'));
-  await waitFor(page, () => !!window.__chispa.scene.error, null, 'la pantalla «¡Se rompió la película!»');
+  await waitFor(page, () => !!window.__chispa.scene.error && !window.__chispa.director.phase, null, 'la pantalla «¡Se rompió la película!»');
   await page.unroute(/boss_espantajo-.*\.js$/);
   await page.keyboard.press('Enter'); // Reintentar
   await waitFor(page, isFight, null, 'el combate tras reintentar');
@@ -129,6 +130,16 @@ try {
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('chispa.save.v1')));
   if (Object.values(saved.shows).filter((s) => s.cleared).length !== 4) fail('no se guardaron las 4 funciones');
   log('progreso guardado');
+
+  step = 'en inglés';
+  await page.evaluate(() => localStorage.setItem('chispa.opts.v1', JSON.stringify({ lang: 'en' })));
+  await page.goto(BASE + '?debug');
+  await waitFor(page, () => window.__chispa?.scene?.mode === 'title', null, 'el título');
+  if ((await page.evaluate(() => document.documentElement.lang)) !== 'en') fail('el documento no está en inglés');
+  await playShow(page, 'espantajo');
+  const headline = await page.evaluate(() => window.__chispa.scene.r.boss.headline);
+  if (headline !== 'CHISPA ROUTS THE SERGEANT!') fail(`titular sin traducir: ${headline}`);
+  log('partida completa en inglés');
 
   if (errors.length) throw new Error('errores en la página:\n' + errors.join('\n'));
   console.log('Prueba de humo superada.');

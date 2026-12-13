@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones [semánticas](https://semver.org/lang/es/).
 
+## [0.10.0] — 2026-12-13 · Premium
+### Añadido
+- **Iris de los años 30 entre todas las pantallas**: se cierra sobre Chispa al terminar un combate y se abre sobre ella al empezar. Lo gestiona un director de escenas único (`src/game/iris.js`).
+- **Rótulos art déco comunes** (`src/game/deco.js`): placa escalonada con doble filete dorado, abanico de rayos y destello, en opciones, ayuda, intermedio, derrota y errores.
+- **Animación**: anticipación (se encoge antes de atacar) y liberación con estela (copias fantasma y líneas de velocidad) en todos los ataques de los tres jefes, squash & stretch común e *impact frames* de 2 fotogramas en los cambios de fase y en el KO (desactivados con «Efectos suaves»).
+- **Mezcla de audio por buses**: música, efectos, interfaz y ambiente. La música se agacha (*ducking*) con explosiones, truenos, golpes y fanfarrias.
+- **Arreglos por fase**: al cambiar de fase la orquesta modula (+2 y +5 semitonos), acelera, añade sordina «ua-ua», golpes de charlestón y timbales, con redoble y platillo en el cambio de compás.
+- **Inglés**: toda la interfaz, los jefes, sus frases y los créditos (`src/i18n/`). Idioma en Opciones, automático según el navegador.
+- Pruebas: cobertura de traducciones, director de escenas, anticipación y arreglos (52 pruebas) y una partida completa en inglés en el humo E2E.
+
 ## [0.9.0] — 2026-12-13 · Escalable
 ### Añadido
 - **Contenido como datos** (`src/content/`): cada función (jefe o nivel) es un archivo de datos con su cartelera, textos, vida, fases, tabla de ataques ponderada, música, umbrales de nota y, en los niveles, la geometría. Se validan con un esquema propio (`src/content/schema.js`) en desarrollo y en las pruebas.
@@ -39,4 +49,5 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ## [0.1.0] — 2026-12-13 · Primera función
 - Doña Nubarrona jugable con estética de los años 30: tinta temblorosa, película, jazz sintetizado y PWA.
 
+[0.10.0]: https://github.com/aloeta-cmd/JuegoCartoon/releases/tag/v0.10.0
 [0.9.0]: https://github.com/aloeta-cmd/JuegoCartoon/releases/tag/v0.9.0

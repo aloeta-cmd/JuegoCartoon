@@ -5,6 +5,7 @@ import { showById } from './shows.js';
 import { loadShow } from './registry.js';
 import { save } from './save.js';
 import { wrapText } from './ui.js';
+import { tr } from '../i18n/index.js';
 
 const HOLD = 3.4;
 
@@ -12,6 +13,8 @@ export class TitleCard {
   constructor(app, id) {
     this.app = app;
     this.show = showById(id);
+    this.irisIn = false; // la tarjeta abre y cierra su propio iris
+    this.irisOut = false;
     loadShow(id).catch(() => {}); // se carga mientras se lee la tarjeta
     this.t = 0;
     this.leaving = -1;
@@ -101,10 +104,10 @@ export class TitleCard {
     const appear = (d) => clamp((t - d) / 0.25, 0, 1);
     ctx.save();
     ctx.globalAlpha = appear(0.25);
-    cardText(ctx, 'EL CINE FAROLILLO PRESENTA', cx, y0 + 56, 20, '#2a1d12', '#efe0bd', 'center', 9020);
+    cardText(ctx, tr('EL CINE FAROLILLO PRESENTA'), cx, y0 + 56, 20, '#2a1d12', '#efe0bd', 'center', 9020);
     ctx.restore();
     const k = appear(0.45);
-    cardText(ctx, s.final ? 'GRAN FINAL' : `FUNCIÓN Nº ${s.num}`, cx, y0 + 112, 54 * (0.6 + 0.4 * k), '#e3b23c', INK, 'center', 9030);
+    cardText(ctx, s.final ? tr('GRAN FINAL') : tr('FUNCIÓN Nº {n}', { n: s.num }), cx, y0 + 112, 54 * (0.6 + 0.4 * k), '#e3b23c', INK, 'center', 9030);
     ctx.save();
     ctx.globalAlpha = appear(0.75);
     cardText(ctx, `«${s.title}»`, cx, y0 + 178, 34, '#c8442e', INK, 'center', 9040);
@@ -138,11 +141,11 @@ export class TitleCard {
     ctx.fillStyle = '#2a1d12';
     ctx.font = 'italic 19px Georgia, serif';
     const coop = this.app.coop;
-    ctx.fillText(coop ? 'con la luciérnaga acomodadora y el proyeccionista' : 'con nuestra luciérnaga acomodadora', tx, y0 + 252);
-    cardText(ctx, coop ? 'CHISPA Y PABILO' : 'CHISPA', tx, y0 + 286, 32, '#f2b84b', INK, 'left', 9050);
+    ctx.fillText(coop ? tr('con la luciérnaga acomodadora y el proyeccionista') : tr('con nuestra luciérnaga acomodadora'), tx, y0 + 252);
+    cardText(ctx, coop ? tr('CHISPA Y PABILO') : tr('CHISPA'), tx, y0 + 286, 32, '#f2b84b', INK, 'left', 9050);
     ctx.fillStyle = '#2a1d12';
     ctx.font = 'italic 19px Georgia, serif';
-    ctx.fillText('frente a', tx, y0 + 318);
+    ctx.fillText(tr('frente a'), tx, y0 + 318);
     cardText(ctx, s.star.toUpperCase(), tx, y0 + 350, 30, '#efe0bd', INK, 'left', 9060);
     ctx.font = '16px Georgia, serif';
     ctx.fillStyle = '#5a4030';
@@ -150,7 +153,7 @@ export class TitleCard {
     const rec = save.get(s.id);
     if (rec?.cleared) {
       ctx.fillStyle = '#c8442e';
-      ctx.fillText(`Tu mejor crítica: ${'★'.repeat(rec.stars)}${'☆'.repeat(3 - rec.stars)}`, tx, (after || y0 + 400) + 4);
+      ctx.fillText(tr('Tu mejor crítica: {stars}', { stars: '★'.repeat(rec.stars) + '☆'.repeat(3 - rec.stars) }), tx, (after || y0 + 400) + 4);
     }
     ctx.restore();
 

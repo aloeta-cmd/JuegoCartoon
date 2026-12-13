@@ -2,6 +2,7 @@
 // entradas doradas y faroles de control.
 import { INK, t24, stroke, quad, starburst } from '../engine/ink.js';
 import { shaded, ell, hiDot, hoseLimb, drawEye, drawBoot } from './chispa_art.js';
+import { tr } from '../i18n/index.js';
 
 export const TPAL = {
   soot: '#2e2a33',
@@ -348,7 +349,7 @@ export function drawTicket(ctx, x, y, t, id = 1) {
   ctx.fillStyle = INK;
   ctx.font = 'bold 8px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText('ENTRADA', 4, 3);
+  ctx.fillText(tr('ENTRADA'), 4, 3);
   ctx.restore();
   if (Math.floor(t * 3 + id) % 4 === 0) starburst(ctx, x + 14, y - 12, 5, 4, '#fff6c8', id, t);
 }

@@ -1,6 +1,10 @@
 // Registro de funciones: une los datos de src/content con su código (jefe/nivel, escenario y foto).
 // El código de cada función se carga bajo demanda (import dinámico) mientras se ve su tarjeta de título.
 import { CONTENT, contentById } from '../content/index.js';
+import { localized } from '../i18n/index.js';
+
+// campos de texto de una función que se muestran traducidos
+export const TEXT_FIELDS = ['name', 'subtitle', 'quoteWin', 'quoteLose', 'headline', 'progressLabel', 'winCard'];
 
 const LOADERS = {
   nubarrona: () => Promise.all([import('./boss_nubarrona.js'), import('./stage_plaza.js')]).then(([b, s]) => ({ Boss: b.Nubarrona, Stage: s.PlazaStage, photo: b.photo })),
@@ -23,7 +27,7 @@ export function loadShow(id) {
   if (!hasShow(id)) return Promise.reject(new Error(`Función desconocida: ${id}`));
   const p = LOADERS[id]()
     .then((code) => {
-      const entry = { def: { ...contentById(id), photo: code.photo }, Boss: code.Boss, Stage: code.Stage };
+      const entry = { def: localized({ ...contentById(id), photo: code.photo }, TEXT_FIELDS), Boss: code.Boss, Stage: code.Stage };
       loaded.set(id, entry);
       return entry;
     })

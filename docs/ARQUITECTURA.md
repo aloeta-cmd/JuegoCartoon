@@ -13,6 +13,7 @@ src/
     schema.js          validador de esquemas mínimo
     collide.js         colisiones puras (círculos, rectángulos)
     patterns.js        motor de patrones de disparo (abanico, anillo, parábola, cortina…)
+  i18n/                index.js (tr, idioma) y en.js (inglés; clave = texto en español)
   content/             SÓLO DATOS (sin dibujo ni lógica)
     index.js           cartelera en orden del mapa
     schema.js          esquema de una función + reglas de coherencia
@@ -26,6 +27,8 @@ src/
     fight.js           escena de combate: jugadores, balas, cámara, HUD, victoria/derrota
     player.js          Chispa y Pabilo (física, armas, Destello)
     *_art.js           dibujo de personajes por partes
+    iris.js            director de escenas con transición de iris
+    deco.js            rótulos art déco comunes
     menu/map/titlecard/results/ending/loading.js   resto de escenas
     grade.js, save.js, settings.js                  nota, guardado y opciones
 tests/unit/            Vitest
@@ -37,6 +40,19 @@ tools/                 hojas de modelo (abrir con `npm run dev`)
 
 `app.scene` es un objeto con `update(dt)` y `draw(ctx)`. Flujo:
 Menú → Mapa → Tarjeta de título (empieza a cargar el código de la función) → Carga, si aún no ha llegado → Combate → Gaceta (resultados) → Mapa o Final.
+
+Cada cambio de `app.scene` pasa por el director (`iris.js`): cierra el iris sobre la escena saliente, cambia y lo abre sobre la nueva. Una escena puede declarar `irisIn = false` o `irisOut = false` si abre o cierra su propio iris (la tarjeta de título), e `irisFocus()` para elegir el centro (el combate usa a Chispa).
+
+## Textos e idiomas
+
+Estilo gettext: `tr('¡A ESCENA!')` devuelve el texto en el idioma activo, y `tr('Función {n}', { n })` interpola. La clave es el propio texto en español y `src/i18n/en.js` guarda su traducción. Los textos del contenido se traducen al leerlos (`localized()`), así que cambiar de idioma en Opciones se nota al instante. Los nombres propios no se traducen.
+
+Para añadir un texto, escríbelo con `tr('…')` y añade su línea en `en.js`. `tests/unit/i18n.test.js` falla si falta alguna traducción o si una traducción pierde un hueco `{variable}`. Para añadir un idioma, crea su diccionario, regístralo en `DICTS` y `LANGS`, y añádelo a la opción «Idioma» del menú.
+
+## Animación y sonido
+
+- **Jefes**: `yield* this.windup(seg)` dentro de un ataque hace la anticipación (se encoge) y al terminar la liberación (`snap`): se estira con copias fantasma y líneas de velocidad hacia `smearDir`. `fight.drawBoss` aplica el squash & stretch alrededor de `anchor()`, y `game.impact(x, y)` dibuja un *impact frame* de 2 fotogramas.
+- **Audio** (`engine/audio.js`): buses `music` (con *ducking* y filtro de radio), `fx`, `ui` y `amb`. `DUCK` define cuánto baja la música con cada efecto. `ARRANGE` define el arreglo de cada fase (modulación, tempo, sordina, charlestón y timbales), que entra en el compás siguiente al llamar a `setIntensity(fase - 1)`.
 
 ## Datos y esquema
 

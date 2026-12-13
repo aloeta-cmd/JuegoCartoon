@@ -4,6 +4,7 @@ import { W, H } from './consts.js';
 import { drawMenuList, wrapText, tapList } from './ui.js';
 import { save } from './save.js';
 import { grade } from './grade.js';
+import { tr } from '../i18n/index.js';
 
 export { grade };
 
@@ -61,7 +62,15 @@ export class Results {
     this.drawPaper(ctx);
     ctx.restore();
     if (t > 1.2) {
-      drawMenuList(ctx, this.opts, this.sel, W / 2 + 250, this.listY(), 38, t);
+      drawMenuList(
+        ctx,
+        this.opts.map((o) => tr(o)),
+        this.sel,
+        W / 2 + 250,
+        this.listY(),
+        38,
+        t
+      );
     }
   }
 
@@ -90,9 +99,9 @@ export class Results {
     ctx.fillStyle = '#2a1d12';
     ctx.textAlign = 'center';
     ctx.font = 'bold 34px Georgia, serif';
-    ctx.fillText('LA GACETA DE VILLA FAROLILLO', W / 2, y0 + 46);
+    ctx.fillText(tr('LA GACETA DE VILLA FAROLILLO'), W / 2, y0 + 46);
     ctx.font = '13px Georgia, serif';
-    ctx.fillText('EDICIÓN EXTRA  ·  MEDIANOCHE  ·  2 CÉNTIMOS', W / 2, y0 + 68);
+    ctx.fillText(tr('EDICIÓN EXTRA  ·  MEDIANOCHE  ·  2 CÉNTIMOS'), W / 2, y0 + 68);
     ctx.fillRect(x0 + 20, y0 + 76, w - 40, 3);
     ctx.fillRect(x0 + 20, y0 + 82, w - 40, 1);
     let fs = 38;
@@ -108,7 +117,7 @@ export class Results {
       ctx.strokeRect(-60, -16, 120, 32);
       ctx.fillStyle = '#3f8f86';
       ctx.font = 'bold 13px Georgia, serif';
-      ctx.fillText(r.easy && r.coop ? 'MATINÉ A DÚO' : r.easy ? 'MATINÉ' : 'A DÚO', 0, 5);
+      ctx.fillText(r.easy && r.coop ? tr('MATINÉ A DÚO') : r.easy ? tr('MATINÉ') : tr('A DÚO'), 0, 5);
       ctx.restore();
     }
 
@@ -131,7 +140,7 @@ export class Results {
     ctx.lineWidth = 3;
     ctx.strokeRect(px, py, 250, 170);
     ctx.font = 'italic 12px Georgia, serif';
-    ctx.fillText(`${r.boss.name}, tras la función:`, px + 125, py + 186);
+    ctx.fillText(tr('{name}, tras la función:', { name: r.boss.name }), px + 125, py + 186);
     ctx.fillText(`«${this.r.boss.quoteWin}»`, px + 125, py + 202);
 
     // estadísticas
@@ -144,16 +153,16 @@ export class Results {
       .toString()
       .padStart(2, '0');
     const lines = [
-      ['Tiempo en escena', `${mm}:${ss}`],
-      ['Golpes recibidos', `${r.hits}`],
+      [tr('Tiempo en escena'), `${mm}:${ss}`],
+      [tr('Golpes recibidos'), `${r.hits}`],
       ...(r.tickets != null
         ? [
-            ['Entradas doradas', `${r.tickets} / ${r.ticketsMax}`],
-            ['Pandilla espantada', `${r.kills}`],
+            [tr('Entradas doradas'), `${r.tickets} / ${r.ticketsMax}`],
+            [tr('Pandilla espantada'), `${r.kills}`],
           ]
         : [
-            ['Destellos', `${r.flashes}`],
-            ['Fogonazos', `${r.supers}`],
+            [tr('Destellos'), `${r.flashes}`],
+            [tr('Fogonazos'), `${r.supers}`],
           ]),
     ];
     for (const [a, b] of lines) {
@@ -169,16 +178,16 @@ export class Results {
     const reveal = this.t > 0.9;
     if (reveal) {
       ctx.font = 'bold 16px Georgia, serif';
-      ctx.fillText('LA CRÍTICA DICE:', sx, y + 16);
+      ctx.fillText(tr('LA CRÍTICA DICE:'), sx, y + 16);
       for (let i = 0; i < 3; i++) {
         const on = i < this.g.stars;
         drawStar(ctx, sx + 190 + i * 34, y + 10, 13, on ? '#e3b23c' : '#cbbfa5', 7200 + i);
       }
       const s = Math.min(1, (this.t - 0.9) / 0.2);
-      cardText(ctx, this.g.word, sx + 150, y + 56, 34 * s, '#c8442e', INK, 'center', 7300);
+      cardText(ctx, tr(this.g.word), sx + 150, y + 56, 34 * s, '#c8442e', INK, 'center', 7300);
       if (this.newBest) {
         starburst(ctx, x0 + 40, y0 + 150, 40, 10, '#e3b23c', 7310, this.t);
-        cardText(ctx, '¡Récord!', x0 + 40, y0 + 150, 15, '#2a1d12', '#f3e6c4', 'center', 7320);
+        cardText(ctx, tr('¡Récord!'), x0 + 40, y0 + 150, 15, '#2a1d12', '#f3e6c4', 'center', 7320);
       }
     }
     ctx.font = '11px Georgia, serif';
@@ -186,7 +195,9 @@ export class Results {
     ctx.textAlign = 'left';
     wrapText(
       ctx,
-      'Los vecinos salieron a la plaza con paraguas al revés para recoger la última gota. El Cine de Villa Farolillo anuncia nuevas funciones: el Sargento Espantajo y la misteriosa Madame Polilla.',
+      tr(
+        'Los vecinos salieron a la plaza con paraguas al revés para recoger la última gota. El Cine de Villa Farolillo anuncia nuevas funciones: el Sargento Espantajo y la misteriosa Madame Polilla.'
+      ),
       x0 + 30,
       y0 + h - 34,
       w - 60,

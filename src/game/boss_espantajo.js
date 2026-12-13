@@ -10,6 +10,7 @@ import { shaded, ell } from './chispa_art.js';
 import { BossBase } from './boss_base.js';
 import { ring, lob, heights } from '../engine/patterns.js';
 import DATA from '../content/shows/espantajo.js';
+import { tr } from '../i18n/index.js';
 
 // foto para la Gaceta
 export function photo(ctx, x, y, s, t) {
@@ -54,7 +55,7 @@ export class Espantajo extends BossBase {
     this.game.film.shake = 6;
     this.pose = 'salute';
     this.mood = 'shout';
-    this.say('¡A FORMAR!');
+    this.say(tr('¡A FORMAR!'));
     yield 0.8;
     this.pose = 'idle';
     this.mood = 'stern';
@@ -92,6 +93,7 @@ export class Espantajo extends BossBase {
       const grav = 900;
       const [vx, vy] = lob(hx, hy, tx, GROUND - 10, 0.95, grav);
       g.bullets.push(cob(hx, hy, vx, vy, grav, this.phase >= 2 ? 6 : 5));
+      this.snap(0.9, Math.atan2(vy, vx));
       g.audio.sfx('rocket');
       this.mouth = 0.6;
       yield* this.animPose('throw', 0.22, 5);
@@ -106,7 +108,7 @@ export class Espantajo extends BossBase {
     const g = this.game;
     this.pose = 'salute';
     this.mood = 'shout';
-    this.say('¡FIRMES!');
+    this.say(tr('¡FIRMES!'));
     g.audio.sfx('warn');
     yield 0.7;
     const words = ['¡UN!', '¡DOS!', '¡UN!', '¡DOS!', '¡AR!'];
@@ -119,6 +121,7 @@ export class Espantajo extends BossBase {
       // aviso: la paja tiembla en la manga un instante antes
       const [sx] = this.world(70, 0);
       g.bullets.push(strawBolt(sx, y, -470 - this.phase * 30, high));
+      this.snap(0.8, this.face < 0 ? Math.PI : 0);
       g.audio.sfx('spread');
       yield 0.62;
     }
@@ -132,9 +135,9 @@ export class Espantajo extends BossBase {
     const g = this.game;
     this.pose = 'whistle';
     this.mood = 'smug';
-    this.say('¡FIUUU!', 0.6);
+    this.say(tr('¡FIUUU!'), 0.6);
     g.audio.sfx('rocket');
-    yield 0.6;
+    yield* this.windup(0.6, 0.7, -Math.PI / 2);
     const n = 4;
     const crows = [];
     for (let i = 0; i < n; i++) {
@@ -158,7 +161,7 @@ export class Espantajo extends BossBase {
       // anticipación: se encoge
       this.pose = 'shout';
       this.mood = 'shout';
-      yield 0.25;
+      yield* this.windup(0.25, 1, -Math.PI / 2);
       const x0 = this.x;
       const T = 0.95;
       const steps = 30;
@@ -195,7 +198,7 @@ export class Espantajo extends BossBase {
       yield 0.55;
     }
     this.mood = 'smug';
-    this.say('¡ESO ES MARCAR EL PASO!', 1);
+    this.say(tr('¡ESO ES MARCAR EL PASO!'), 1);
     yield 1.3;
   }
 
@@ -205,13 +208,14 @@ export class Espantajo extends BossBase {
     this.hazards = [];
     g.clearBullets();
     g.audio.sfx('boom');
+    g.impact(this.x, GROUND - 150);
     g.film.shake = 12;
     this.y = GROUND;
     this.spin = 0;
     if (to === 2) {
       this.pose = 'shout';
       this.mood = 'shout';
-      this.say('¡CABO! ¡TRAIGA A LA TROPA!', 1.2);
+      this.say(tr('¡CABO! ¡TRAIGA A LA TROPA!'), 1.2);
       yield 0.6;
       this.crow = false;
       // el cuervo del gorro sale volando
@@ -223,14 +227,14 @@ export class Espantajo extends BossBase {
     } else {
       this.pose = 'shout';
       this.mood = 'shout';
-      this.say('¡SE ACABÓ LA INSTRUCCIÓN!', 1.2);
+      this.say(tr('¡SE ACABÓ LA INSTRUCCIÓN!'), 1.2);
       for (let i = 0; i < 10; i++) {
         this.x += i % 2 ? 7 : -7;
         yield 0.06;
       }
       this.jacket = false;
       for (let i = 0; i < 16; i++) g.fx.puff(this.x + rand(-60, 60), GROUND - 120 * S + rand(-60, 60), rand(8, 16), 'rgba(234,203,98,0.95)');
-      g.fx.word(this.x, GROUND - 330, '¡RAAAS!', '#eacb62', 40);
+      g.fx.word(this.x, GROUND - 330, tr('¡RAAAS!'), '#eacb62', 40);
       g.audio.sfx('boom');
       g.setDark(0.12);
       g.audio.setIntensity(2);
@@ -250,6 +254,11 @@ export class Espantajo extends BossBase {
       [hx, hy, 50 * S],
       [bx, by, 50 * S],
     ];
+  }
+
+  // estira y encoge desde los pies
+  anchor() {
+    return [this.x, this.y];
   }
 
   hittable() {
@@ -350,7 +359,7 @@ function cob(x, y, vx, vy, grav, pops) {
       b.rot += dt * 9;
       if (b.y >= GROUND - 10) {
         g.audio.sfx('drop');
-        g.fx.word(b.x, GROUND - 40, '¡POP!', '#fff8e6', 24);
+        g.fx.word(b.x, GROUND - 40, tr('¡POP!'), '#fff8e6', 24);
         for (let i = 0; i < pops; i++) {
           const a = -Math.PI / 2 + (i / (pops - 1) - 0.5) * 1.9;
           const sp = rand(380, 480);
@@ -582,7 +591,7 @@ function crow(x, y, slotX, slotY, delay, leaving = false) {
       drawCrow(ctx, b.x, b.y, 1.15, { t: b.t + b.id, id: 4500 + (b.id % 50) * 20, flip, rot, eyes: b.state === 'aim' ? 'wide' : dive ? 'half' : 'open', look: [1, dive ? 0.4 : 0.2] });
     },
     onDeath(g, b) {
-      g.fx.word(b.x, b.y - 30, '¡CRAC!', '#fff6c8', 22);
+      g.fx.word(b.x, b.y - 30, tr('¡CRAC!'), '#fff6c8', 22);
       for (let i = 0; i < 6; i++) g.fx.puff(b.x + rand(-14, 14), b.y + rand(-10, 10), 6, 'rgba(43,36,51,0.9)');
     },
   };

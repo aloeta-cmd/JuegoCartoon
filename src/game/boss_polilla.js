@@ -11,6 +11,7 @@ import { moth } from './enemy_moth.js';
 import { BossBase } from './boss_base.js';
 import { fan, aim, heights } from '../engine/patterns.js';
 import DATA from '../content/shows/polilla.js';
+import { tr } from '../i18n/index.js';
 
 // foto para la Gaceta
 export function photo(ctx, x, y, s, t) {
@@ -51,7 +52,7 @@ export class Polilla extends BossBase {
       yield 1 / 40;
     }
     this.arms = 'clasp';
-    this.say('¡Querida, llegas tarde a MI función!', 1.3);
+    this.say(tr('¡Querida, llegas tarde a MI función!'), 1.3);
     yield 1.2;
     this.arms = 'pose';
     this.invuln = false;
@@ -91,7 +92,7 @@ export class Polilla extends BossBase {
     for (let i = 0; i < n; i++) {
       this.flapK = 3;
       this.arms = 'conduct';
-      yield 0.25;
+      yield* this.windup(0.25, 1, Math.PI);
       fan(this.x - 40, this.y + 10, Math.PI, 6, 1.3 / 5, 170, (x, y, vx, vy, k) => g.bullets.push(dust(x, y, vx, vy + 30, k * 0.7 + i)));
       g.audio.sfx('spread');
       yield 0.55;
@@ -105,7 +106,7 @@ export class Polilla extends BossBase {
   *atkBeams(n, warn) {
     const g = this.game;
     this.mood = 'angry';
-    this.say('¡Luces... cámara...!', 0.8);
+    this.say(tr('¡Luces... cámara...!'), 0.8);
     const hs = heights(n);
     for (let i = 0; i < n; i++) {
       const high = hs[i];
@@ -115,6 +116,7 @@ export class Polilla extends BossBase {
       g.audio.sfx('warn');
       yield warn;
       g.audio.sfx('beam');
+      this.snap(0.7, Math.PI);
       g.film.shake = 4;
       yield 0.5;
     }
@@ -129,8 +131,8 @@ export class Polilla extends BossBase {
     const g = this.game;
     this.arms = 'reach';
     this.mood = 'diva';
-    this.say('¡Niñas, a escena!', 0.9);
-    yield 0.4;
+    this.say(tr('¡Niñas, a escena!'), 0.9);
+    yield* this.windup(0.4, 0.8, Math.PI);
     for (let i = 0; i < n; i++) g.bullets.push(moth(W + 40 + i * 70, 110 + (i % 2) * 80, i * 0.35));
     g.audio.sfx('warn');
     this.arms = 'pose';
@@ -151,7 +153,7 @@ export class Polilla extends BossBase {
     // aviso: en la penumbra sólo se ven sus ojos encendidos, al borde de la sala
     this.eyeGlow = true;
     this.hidden = false;
-    this.say('¡Ñam!', 0.6);
+    this.say(tr('¡Ñam!'), 0.6);
     g.audio.sfx('warn');
     yield 0.8;
     const ex = fromLeft ? W + 200 : -200;
@@ -159,6 +161,7 @@ export class Polilla extends BossBase {
     const steps = 34;
     this.contact = true;
     g.audio.sfx('dash');
+    this.snap(1, fromLeft ? 0 : Math.PI);
     for (let i = 1; i <= steps; i++) {
       this.x = lerp(sx, ex, i / steps);
       const end = (this.x - tx) * (sx - tx) > 0 ? sx : ex;
@@ -180,14 +183,15 @@ export class Polilla extends BossBase {
     const g = this.game;
     this.mood = 'sing';
     this.arms = 'clasp';
-    this.say('♪ ¡Laaa-laaaa! ♪', 1);
+    this.say(tr('♪ ¡Laaa-laaaa! ♪'), 1);
     for (let v = 0; v < 3; v++) {
+      yield* this.windup(0.2, 0.8);
       const [px, py] = g.player.center();
       const [ox, oy] = [this.x - 30, this.y - 30];
       fan(ox, oy, aim(ox, oy, px, py), 4, 0.18, 250, (x, y, vx, vy, i) => g.bullets.push(note(x, y, vx, vy, i, i === 2)));
       this.mouth = 1;
       g.audio.sfx('flash');
-      yield 0.7;
+      yield 0.5;
     }
     this.mood = 'diva';
     this.arms = 'pose';
@@ -199,11 +203,12 @@ export class Polilla extends BossBase {
     const g = this.game;
     this.mood = 'angry';
     this.arms = 'reach';
-    this.say('¡Corten!', 0.7);
+    this.say(tr('¡Corten!'), 0.7);
     for (let i = 0; i < 3; i++) {
+      yield* this.windup(0.25, 1, Math.PI);
       g.bullets.push(filmRoll(this.x - 60, GROUND - 18, -300 - i * 40));
       g.audio.sfx('rocket');
-      yield 0.95;
+      yield 0.7;
     }
     this.arms = 'pose';
     this.mood = 'diva';
@@ -216,10 +221,11 @@ export class Polilla extends BossBase {
     this.hazards = [];
     g.clearBullets();
     g.audio.sfx('boom');
+    g.impact(this.x, this.y);
     g.film.shake = 10;
     if (to === 2) {
       this.mood = 'hungry';
-      this.say('¡Qué luz tan... DELICIOSA!', 1.3);
+      this.say(tr('¡Qué luz tan... DELICIOSA!'), 1.3);
       yield* this.glide(860, 90, 0.8, 16);
       this.arms = 'reach';
       for (let i = 0; i < 6; i++) {
@@ -232,10 +238,10 @@ export class Polilla extends BossBase {
       g.setDark(0);
       g.audio.setIntensity(1);
       this.phase = 2;
-      g.fx.word(W / 2, 200, '¡APAGÓN!', '#fff6c8', 46);
+      g.fx.word(W / 2, 200, tr('¡APAGÓN!'), '#fff6c8', 46);
       yield* this.glide(HOME[0], HOME[1], 0.7, 14);
     } else {
-      this.say('¡Mi GRAN ARIA!', 1.2);
+      this.say(tr('¡Mi GRAN ARIA!'), 1.2);
       this.mood = 'sing';
       this.torn = true;
       this.lightsTarget = 0.35;
@@ -319,7 +325,7 @@ export class Polilla extends BossBase {
     if (this.koT > 1.2) this.mood = 'ko';
     if (this.koT > 2.2 && !this.done) {
       this.done = true;
-      g.fx.word(this.x, this.y - 150, '¡BRAVO!', '#fff6c8', 40);
+      g.fx.word(this.x, this.y - 150, tr('¡BRAVO!'), '#fff6c8', 40);
     }
   }
 

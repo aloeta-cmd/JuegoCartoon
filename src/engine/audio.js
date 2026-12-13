@@ -12,6 +12,19 @@ const CH = {
 
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
+// Arreglo por fase del jefe (intensidad 0, 1, 2): modulación de tonalidad (semitonos),
+// tempo relativo y capas de instrumentos que se suman.
+export const ARRANGE = [
+  { transpose: 0, tempo: 1, growl: false, stabs: false, toms: false },
+  { transpose: 2, tempo: 1.05, growl: true, stabs: true, toms: false },
+  { transpose: 5, tempo: 1.1, growl: true, stabs: true, toms: true },
+];
+
+// efectos de interfaz: van por su propio bus
+const UI_SFX = new Set(['tick', 'select', 'fanfare', 'victory', 'lose', 'warn']);
+// cuánto y cuánto tiempo baja la música con cada efecto fuerte: [profundidad 0-1, segundos]
+const DUCK = { boom: [0.6, 0.7], thunder: [0.45, 0.5], hurt: [0.5, 0.45], super: [0.55, 0.9], flash: [0.25, 0.2], fanfare: [0.65, 0.9], victory: [0.75, 1.6], lose: [0.75, 1.6] };
+
 // Canciones originales (progresiones de estilo ragtime / hot jazz)
 export const SONGS = {
   title: {
@@ -188,6 +201,8 @@ export class Audio {
     this.sfxOn = true;
     this.song = null;
     this.intensity = 0;
+    this.pendingIntensity = null;
+    this.arr = ARRANGE[0];
     this.lastHit = 0;
   }
 
@@ -197,7 +212,9 @@ export class Audio {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.music.gain.setTargetAtTime(0.55 * (music / 3), t, 0.05);
+    this.amb.gain.setTargetAtTime(0.35 * (music / 3), t, 0.05);
     this.fx.gain.setTargetAtTime(0.7 * (sfx / 3), t, 0.05);
+    this.ui.gain.setTargetAtTime(0.6 * (sfx / 3), t, 0.05);
   }
 
   init() {
@@ -231,11 +248,21 @@ export class Audio {
       curve[i] = Math.tanh(x * 1.6) / Math.tanh(1.6);
     }
     sh.curve = curve;
-    this.music.connect(hp).connect(lp).connect(sh).connect(this.master);
+    // bus de música: volumen → «ducking» → radio de válvulas
+    this.duckGain = ctx.createGain();
+    this.music.connect(this.duckGain).connect(hp).connect(lp).connect(sh).connect(this.master);
 
+    // buses de efectos, interfaz y ambiente
     this.fx = ctx.createGain();
     this.fx.gain.value = 0.7;
     this.fx.connect(this.master);
+    this.ui = ctx.createGain();
+    this.ui.gain.value = 0.6;
+    this.ui.connect(this.master);
+    this.amb = ctx.createGain();
+    this.amb.gain.value = 0.35;
+    this.amb.connect(this.master);
+    this.cur = this.fx;
     this.setVolumes(this.vols?.[0] ?? 3, this.vols?.[1] ?? 3);
 
     // ruido blanco reutilizable
@@ -251,12 +278,10 @@ export class Audio {
     const src = ctx.createBufferSource();
     src.buffer = cr;
     src.loop = true;
-    const cg = ctx.createGain();
-    cg.gain.value = 0.35;
     const cf = ctx.createBiquadFilter();
     cf.type = 'highpass';
     cf.frequency.value = 900;
-    src.connect(cf).connect(cg).connect(this.music);
+    src.connect(cf).connect(this.amb);
     src.start();
 
     this.timer = setInterval(() => this.schedule(), 25);
@@ -273,14 +298,36 @@ export class Audio {
     const def = SONGS[name];
     if (!def) return;
     this.song = { name, def, step: 0, next: this.ctx.currentTime + 0.1, melody: this.compose(def) };
+    // una canción nueva empieza con el arreglo pedido, sin esperar al compás
+    if (this.pendingIntensity != null) this.intensity = this.pendingIntensity;
+    this.pendingIntensity = null;
+    this.arr = ARRANGE[this.intensity];
   }
 
   stop() {
     this.song = null;
   }
 
+  // la fase nueva entra al empezar el compás siguiente, con un redoble
   setIntensity(n) {
-    this.intensity = n;
+    n = Math.max(0, Math.min(ARRANGE.length - 1, n | 0));
+    if (!this.song || !this.ctx) {
+      this.intensity = n;
+      this.arr = ARRANGE[n];
+      this.pendingIntensity = null;
+      return;
+    }
+    if (n !== this.intensity) this.pendingIntensity = n;
+  }
+
+  // baja la música un momento para que se oiga un efecto importante
+  duck(depth, hold) {
+    if (!this.ctx) return;
+    const g = this.duckGain.gain;
+    const t = this.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(1 - depth, t, 0.015);
+    g.setTargetAtTime(1, t + hold, 0.3);
   }
 
   // Compone la melodía de forma determinista: frases de 4 compases con forma AABA.
@@ -356,13 +403,23 @@ export class Audio {
       return;
     }
     const ctx = this.ctx;
-    const beat = 60 / s.def.tempo;
     while (s.next < ctx.currentTime + 0.15) {
       const stepInBar = s.step % 8;
+      if (stepInBar === 0 && this.pendingIntensity != null) {
+        this.intensity = this.pendingIntensity;
+        this.arr = ARRANGE[this.intensity];
+        this.pendingIntensity = null;
+        this.crash(s.next, 0.3);
+        this.tom(s.next, 0.3, 90);
+      }
+      const A = this.arr;
+      const beat = 60 / (s.def.tempo * A.tempo);
+      // redoble en el último tiempo antes de cambiar de fase
+      if (this.pendingIntensity != null && stepInBar >= 6) this.brush(s.next, 0.2);
       const barN = Math.floor(s.step / 8);
       const bar = s.def.bars[barN % s.def.bars.length];
       const ch = chordAt(bar, stepInBar);
-      const root = s.def.key + ch[0];
+      const root = s.def.key + A.transpose + ch[0];
       const tones = CH[ch[1]];
       // swing: la corchea de "y" cae a 2/3 del tiempo
       const beatIdx = Math.floor(stepInBar / 2);
@@ -386,10 +443,15 @@ export class Audio {
       }
       // ride de escobillas en corcheas con swing
       this.hat(t, off ? 0.05 : 0.08);
+      // fase 2+: golpes de piano «charlestón» en el «y» del 2 y del 4
+      if (A.stabs && off && (beatIdx === 1 || beatIdx === 3)) tones.forEach((iv) => this.piano(t, root + 12 + iv, 0.06, beat * 0.25));
+      // fase 3: timbales graves en cada tiempo
+      if (A.toms && !off) this.tom(t, beatIdx % 2 ? 0.16 : 0.22, beatIdx % 2 ? 140 : 105);
       if (this.intensity >= 2 && off && beatIdx === 3) this.brush(t, 0.12);
 
       // melodía
-      const mel = s.melody[barN % s.melody.length][stepInBar];
+      const raw = s.melody[barN % s.melody.length][stepInBar];
+      const mel = typeof raw === 'number' ? raw + A.transpose : raw;
       if (typeof mel === 'number') {
         // duración: hasta la siguiente nota
         let len = 1;
@@ -505,6 +567,16 @@ export class Audio {
     f.frequency.setValueAtTime(500, t);
     f.frequency.exponentialRampToValueAtTime(1500, t + Math.min(0.12, dur));
     f.frequency.exponentialRampToValueAtTime(800, t + dur);
+    if (this.arr.growl && dur > 0.12) {
+      // desatascador «ua-ua»: el filtro se abre y cierra rápido
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 7;
+      const lg = ctx.createGain();
+      lg.gain.value = 450;
+      lfo.connect(lg).connect(f.frequency);
+      lfo.start(t);
+      lfo.stop(t + dur + 0.05);
+    }
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol * 1.6, t + 0.025);
@@ -537,6 +609,22 @@ export class Audio {
   hat(t, vol) {
     this.noiseHit(t, 7000, 1.2, vol, 0.05, this.music, 'highpass');
   }
+  tom(t, vol, f0 = 110) {
+    const ctx = this.ctx;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f0 * 0.6, t + 0.18);
+    const g = ctx.createGain();
+    this.env(g, t, 0.004, vol, 0.22);
+    o.connect(g).connect(this.music);
+    o.start(t);
+    o.stop(t + 0.26);
+    this.noiseHit(t, 900, 1, vol * 0.3, 0.05, this.music);
+  }
+  crash(t, vol) {
+    this.noiseHit(t, 6000, 0.4, vol, 1.1, this.music, 'highpass');
+  }
   kick(t, vol) {
     const ctx = this.ctx;
     const o = ctx.createOscillator();
@@ -560,7 +648,7 @@ export class Audio {
     else o.frequency.linearRampToValueAtTime(f2, t + dur);
     const g = ctx.createGain();
     this.env(g, t, 0.005, vol, dur);
-    o.connect(g).connect(dest || this.fx);
+    o.connect(g).connect(dest || this.cur || this.fx);
     o.start(t);
     o.stop(t + dur + 0.05);
     return o;
@@ -586,12 +674,20 @@ export class Audio {
   sfx(name) {
     if (!this.ctx || !this.sfxOn) return;
     const t = this.ctx.currentTime;
+    const bus = UI_SFX.has(name) ? this.ui : this.fx;
+    this.cur = bus;
+    if (DUCK[name]) this.duck(...DUCK[name]);
+    this.playSfx(name, t, bus);
+    this.cur = this.fx;
+  }
+
+  playSfx(name, t, bus) {
     switch (name) {
       case 'shot':
         this.tone('square', 1100, 380, 0.05, 0.05);
         break;
       case 'spread':
-        this.noiseHit(t, 1800, 1, 0.12, 0.08, this.fx);
+        this.noiseHit(t, 1800, 1, 0.12, 0.08, bus);
         this.tone('triangle', 600, 300, 0.06, 0.05);
         break;
       case 'rocket':
@@ -605,10 +701,10 @@ export class Audio {
         this.slide(380, 820, 0.16, 0.12);
         break;
       case 'land':
-        this.noiseHit(t, 300, 1, 0.08, 0.06, this.fx);
+        this.noiseHit(t, 300, 1, 0.08, 0.06, bus);
         break;
       case 'dash':
-        this.noiseHit(t, 1200, 0.7, 0.18, 0.18, this.fx).f.frequency.exponentialRampToValueAtTime(4000, t + 0.15);
+        this.noiseHit(t, 1200, 0.7, 0.18, 0.18, bus).f.frequency.exponentialRampToValueAtTime(4000, t + 0.15);
         break;
       case 'flashTry':
         this.tone('triangle', 1500, 1800, 0.05, 0.05);
@@ -619,7 +715,7 @@ export class Audio {
         break;
       case 'hurt':
         this.slide(1000, 180, 0.5, 0.2);
-        this.noiseHit(t, 500, 2, 0.25, 0.2, this.fx);
+        this.noiseHit(t, 500, 2, 0.25, 0.2, bus);
         break;
       case 'hit':
         if (t - this.lastHit < 0.07) return;
@@ -627,8 +723,8 @@ export class Audio {
         this.tone('sine', 190, 70, 0.07, 0.12);
         break;
       case 'thunder':
-        this.noiseHit(t, 180, 0.6, 0.6, 1.2, this.fx, 'lowpass');
-        this.noiseHit(t, 2500, 0.5, 0.25, 0.25, this.fx);
+        this.noiseHit(t, 180, 0.6, 0.6, 1.2, bus, 'lowpass');
+        this.noiseHit(t, 2500, 0.5, 0.25, 0.25, bus);
         break;
       case 'warn':
         this.tone('square', 880, 880, 0.06, 0.04);
@@ -637,15 +733,15 @@ export class Audio {
         this.tone('sine', 1300, 500, 0.08, 0.04);
         break;
       case 'boom':
-        this.noiseHit(t, 120, 0.5, 0.7, 1.4, this.fx, 'lowpass');
-        this.noiseHit(t, 5000, 0.4, 0.25, 1.2, this.fx, 'highpass');
+        this.noiseHit(t, 120, 0.5, 0.7, 1.4, bus, 'lowpass');
+        this.noiseHit(t, 5000, 0.4, 0.25, 1.2, bus, 'highpass');
         break;
       case 'super':
-        this.noiseHit(t, 400, 0.5, 0.5, 1.0, this.fx).f.frequency.exponentialRampToValueAtTime(6000, t + 0.8);
+        this.noiseHit(t, 400, 0.5, 0.5, 1.0, bus).f.frequency.exponentialRampToValueAtTime(6000, t + 0.8);
         this.bell(784, 0.3, 1.5);
         break;
       case 'tick':
-        this.noiseHit(t, 1600, 6, 0.4, 0.04, this.fx);
+        this.noiseHit(t, 1600, 6, 0.4, 0.04, bus);
         break;
       case 'select':
         this.bell(1046, 0.18, 0.5);
@@ -668,7 +764,7 @@ export class Audio {
       const last = i === steps.length - 1;
       const dur = last ? 0.7 : gap * 0.9;
       if (kind === 'trombone') {
-        this.tone('sawtooth', mtof(55 + s), mtof(55 + s) * (last ? 0.9 : 1), dur * 1.5, 0.08, 'lin', this.fx, t0 + i * gap);
+        this.tone('sawtooth', mtof(55 + s), mtof(55 + s) * (last ? 0.9 : 1), dur * 1.5, 0.08, 'lin', this.cur, t0 + i * gap);
       } else {
         this.trumpetFx(t0 + i * gap, 67 + s, dur);
       }
@@ -687,7 +783,7 @@ export class Audio {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(f).connect(g).connect(this.fx);
+    o.connect(f).connect(g).connect(this.cur);
     o.start(t);
     o.stop(t + dur + 0.05);
   }

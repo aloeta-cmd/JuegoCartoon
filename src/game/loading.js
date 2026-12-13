@@ -3,6 +3,8 @@
 import { cardText, INK } from '../engine/ink.js';
 import { W, H } from './consts.js';
 import { drawPanel, drawMenuList, tapList } from './ui.js';
+import { decoTitle } from './deco.js';
+import { tr } from '../i18n/index.js';
 
 const SHOW_AFTER = 0.25; // no parpadear si la carga es instantánea
 
@@ -13,6 +15,8 @@ export class Loading {
     this.onReady = onReady;
     this.t = 0;
     this.sel = 0;
+    this.irisIn = false;
+    this.irisOut = false;
     this.start();
   }
 
@@ -47,12 +51,12 @@ export class Loading {
     ctx.fillRect(0, 0, W, H);
     if (this.error) {
       drawPanel(ctx, W / 2, H / 2, 560, 300, 9100);
-      cardText(ctx, '¡Se rompió la película!', W / 2, 200, 32, '#c8442e', INK, 'center', 9110);
+      decoTitle(ctx, tr('¡Se rompió la película!'), W / 2, 190, 28, { id: 9110, t: this.t, color: '#f08a5d' });
       ctx.font = 'italic 17px Georgia, serif';
       ctx.fillStyle = '#2a1d12';
       ctx.textAlign = 'center';
-      ctx.fillText('No se pudo cargar esta función. Comprueba la conexión.', W / 2, 250);
-      drawMenuList(ctx, ['Reintentar', 'Volver al mapa'], this.sel, W / 2, 350, 40, this.t);
+      ctx.fillText(tr('No se pudo cargar esta función. Comprueba la conexión.'), W / 2, 250);
+      drawMenuList(ctx, [tr('Reintentar'), tr('Volver al mapa')], this.sel, W / 2, 350, 40, this.t);
       return;
     }
     if (this.t < SHOW_AFTER) return;
@@ -81,6 +85,6 @@ export class Loading {
     ctx.fill();
     ctx.restore();
     const dots = '.'.repeat(1 + (Math.floor(this.t * 3) % 3));
-    cardText(ctx, 'Enhebrando la película' + dots, W / 2, cy + 90, 22, '#f3e6c4', INK, 'center', 9120);
+    cardText(ctx, tr('Enhebrando la película') + dots, W / 2, cy + 90, 22, '#f3e6c4', INK, 'center', 9120);
   }
 }

@@ -26,6 +26,10 @@ export class BossBase {
     this.done = false;
     this.last = '';
     this.bubble = null;
+    // animación: anticipación (0-1), liberación con estela (1→0) y dirección de la estela
+    this.antic = 0;
+    this.release = 0;
+    this.smearDir = Math.PI;
   }
 
   get progress() {
@@ -56,6 +60,48 @@ export class BossBase {
     this.hitFlash = Math.max(0, this.hitFlash - dt * 8);
     this.mouth = Math.max(0, this.mouth - dt * mouthDecay);
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
+    this.release = Math.max(0, this.release - dt * 4.5);
+  }
+
+  // ---- animación de los años 30 ----
+  // Anticipación: se encoge `dur` segundos antes de un ataque y al soltarlo se estira con estela.
+  //   yield* this.windup(0.3);           // dentro de un atk*()
+  // `dir` es hacia dónde sale el ataque (radianes); por defecto, hacia el jugador.
+  *windup(dur = 0.3, amount = 1, dir) {
+    const n = Math.max(2, Math.round(dur * 30));
+    for (let i = 1; i <= n; i++) {
+      const k = i / n;
+      this.antic = amount * (1 - (1 - k) * (1 - k));
+      yield dur / n;
+    }
+    this.antic = 0;
+    this.snap(amount, dir);
+  }
+
+  // liberación sin anticipación previa (p. ej. tras una pose de lanzamiento)
+  snap(amount = 1, dir) {
+    this.release = amount;
+    if (dir != null) this.smearDir = dir;
+    else {
+      const p = this.game.player;
+      if (p?.center) {
+        const [px, py] = p.center();
+        const [ax, ay] = this.anchor();
+        this.smearDir = Math.atan2(py - ay, px - ax);
+      }
+    }
+  }
+
+  // punto fijo para estirar y encoger el dibujo (centro; los jefes con pies, los pies)
+  anchor() {
+    return [this.x, this.y];
+  }
+
+  // escala [x, y] del dibujo: encogido al anticipar, estirado al soltar
+  squash() {
+    const a = this.antic;
+    const r = this.release;
+    return [1 + 0.1 * a - 0.08 * r, 1 - 0.12 * a + 0.14 * r];
   }
 
   // avanza el guion; cuando acaba un ataque y la pelea ha empezado, elige el siguiente

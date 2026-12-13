@@ -11,10 +11,12 @@ import { TownMap } from './game/map.js';
 import { TitleCard } from './game/titlecard.js';
 import { save } from './game/save.js';
 import { Loading } from './game/loading.js';
+import { SceneDirector } from './game/iris.js';
 import { loadShow, isLoaded, hasShow } from './game/registry.js';
 import { settings } from './game/settings.js';
 import { cardText } from './engine/ink.js';
 import { setupPwa } from './pwa.js';
+import { tr, setLang, detectLang } from './i18n/index.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -24,7 +26,13 @@ const app = {
   audio: new Audio(),
   film: new Film(W, H),
   cache: {},
-  scene: null,
+  director: new SceneDirector(),
+  get scene() {
+    return this.director.scene;
+  },
+  set scene(s) {
+    this.director.scene = s;
+  },
   coop: localStorage.getItem('chispa.coop') === '1',
   scale: 1,
   startFight(id = 'nubarrona') {
@@ -113,6 +121,8 @@ function maxBackingW() {
   return autoCap;
 }
 app.applySettings = () => {
+  const l = settings.get('lang');
+  setLang(l === 'auto' ? detectLang() : l);
   app.film.calm = settings.get('calm');
   app.film.lowGrain = settings.get('quality') === 'baja' || (autoCap != null && autoCap <= 960);
   app.audio.setVolumes(settings.get('musicVol'), settings.get('sfxVol'));
@@ -163,7 +173,7 @@ function frame(now) {
   let steps = 0;
   while (acc >= DT && steps < 5) {
     app.input.update();
-    if (!app.portrait) app.scene.update(DT);
+    if (!app.portrait && app.director.update(DT)) app.director.current.update(DT);
     clock += DT;
     app.film.step(Math.floor(clock * 24), DT);
     acc -= DT;
@@ -194,14 +204,15 @@ function render() {
   ctx.save();
   const [ox, oy] = app.film.offset();
   ctx.translate(ox, oy);
-  app.scene.draw(ctx);
+  app.director.current.draw(ctx);
+  app.director.drawOverlay(ctx);
   ctx.restore();
   app.film.draw(ctx);
   if (app.portrait) {
     ctx.fillStyle = 'rgba(15,8,2,0.85)';
     ctx.fillRect(0, 0, W, H);
-    cardText(ctx, 'Gira el dispositivo', W / 2, H / 2 - 20, 54, '#f3e6c4');
-    cardText(ctx, 'La función se ve en horizontal', W / 2, H / 2 + 40, 26, '#e3b23c');
+    cardText(ctx, tr('Gira el dispositivo'), W / 2, H / 2 - 20, 54, '#f3e6c4');
+    cardText(ctx, tr('La función se ve en horizontal'), W / 2, H / 2 + 40, 26, '#e3b23c');
   }
 }
 

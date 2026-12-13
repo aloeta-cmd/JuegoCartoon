@@ -8,6 +8,7 @@ import { W, GROUND, clamp, rand, lerp } from './consts.js';
 import { BossBase } from './boss_base.js';
 import { fan, aim, lob, curtain } from '../engine/patterns.js';
 import DATA from '../content/shows/nubarrona.js';
+import { tr } from '../i18n/index.js';
 
 // foto para la Gaceta
 export function photo(ctx, x, y, s, t) {
@@ -89,7 +90,7 @@ export class Nubarrona extends BossBase {
     for (let v = 0; v < volleys; v++) {
       this.arms = 'blow';
       this.squeeze = 1;
-      yield 0.35;
+      yield* this.windup(0.35);
       this.mouth = 1;
       const [mx, my] = this.mouthPos();
       const [px, py] = g.player.center();
@@ -108,8 +109,10 @@ export class Nubarrona extends BossBase {
     this.arms = 'wring';
     const cols = 14;
     let gap = Math.floor(rand(2, cols - 4));
+    yield* this.windup(0.3, 1, Math.PI / 2);
     for (let row = 0; row < 6; row++) {
       this.squeeze = 1;
+      this.snap(0.6, Math.PI / 2);
       curtain(W, cols, gap, 3, (x) => g.bullets.push({ kind: 'drop', x: x + rand(-6, 6), y: 120 + rand(-10, 10), vx: 0, vy: 210, r: 9, grav: 60 }));
       g.audio.sfx('drop');
       gap = clamp(gap + Math.floor(rand(-3, 4)), 0, cols - 3);
@@ -124,15 +127,16 @@ export class Nubarrona extends BossBase {
     const g = this.game;
     yield* this.moveTo(rand(600, 760), 150, 0.5);
     for (let i = 0; i < 3; i++) {
-      this.mouth = 1;
       this.arms = 'blow';
+      yield* this.windup(0.25);
+      this.mouth = 1;
       const [px] = g.player.center();
       const tx = clamp(px + rand(-120, 120), 60, W - 60);
       const [mx, my] = this.mouthPos();
       const [vx, vy] = lob(mx, my, tx, GROUND - 16, 1.0, 700);
       g.bullets.push({ kind: 'bigdrop', x: mx, y: my, vx, vy, r: 16, grav: 700, onGround: 'split' });
       g.audio.sfx('drop');
-      yield 0.75;
+      yield 0.5;
     }
     this.arms = 'rest';
     yield 1.1;
@@ -165,6 +169,7 @@ export class Nubarrona extends BossBase {
       g.film.flash = 0.6;
       g.film.shake = 6;
       this.mouth = 1;
+      this.snap(0.8, -Math.PI / 2);
       yield 0.75;
     }
     this.arms = 'rest';
@@ -177,12 +182,13 @@ export class Nubarrona extends BossBase {
     yield* this.moveTo(rand(620, 800), rand(120, 170), 0.5);
     this.arms = 'blow';
     for (let i = 0; i < 4; i++) {
+      yield* this.windup(0.2, 0.8);
       this.mouth = 1;
       this.squeeze = 0.6;
       const [mx, my] = this.mouthPos();
       g.bullets.push({ kind: 'hail', x: mx, y: my, vx: -rand(200, 340), vy: rand(-260, -60), r: 13, grav: 900, bounce: 0.72, bounces: 3 });
       g.audio.sfx('drop');
-      yield 0.5;
+      yield 0.3;
     }
     this.arms = 'rest';
     yield 1.0;
@@ -227,6 +233,7 @@ export class Nubarrona extends BossBase {
     this.hazards = [];
     g.clearBullets();
     g.audio.sfx('boom');
+    g.impact(this.x, this.y - 60);
     g.film.shake = 12;
     g.film.flash = 0.5;
     if (to === 2) {
@@ -240,7 +247,7 @@ export class Nubarrona extends BossBase {
       g.audio.setIntensity(1);
       this.phase = 2;
       this.mouth = 1;
-      g.fx.word(this.x, this.y - 120, '¡GRRR!', '#e9edf5', 40);
+      g.fx.word(this.x, this.y - 120, tr('¡GRRR!'), '#e9edf5', 40);
       yield 0.7;
     } else {
       // se infla... y ¡plof!, se parte en dos
@@ -251,7 +258,7 @@ export class Nubarrona extends BossBase {
       }
       g.audio.sfx('boom');
       for (let i = 0; i < 14; i++) g.fx.puff(this.x + rand(-120, 120), this.y + rand(-60, 60), rand(18, 30), 'rgba(170,180,200,0.95)');
-      g.fx.word(this.x, this.y, '¡PLOF!', '#e9edf5', 46);
+      g.fx.word(this.x, this.y, tr('¡PLOF!'), '#e9edf5', 46);
       this.phase = 3;
       g.setDark(0.45);
       g.audio.setIntensity(2);
@@ -299,6 +306,11 @@ export class Nubarrona extends BossBase {
       [this.x - 70, this.y + 10, 60],
       [this.x + 80, this.y, 60],
     ];
+  }
+
+  // las nubecillas de la fase 3 no se estiran como una sola
+  squash() {
+    return this.minis ? [1, 1] : super.squash();
   }
 
   hittable() {

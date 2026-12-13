@@ -1,7 +1,7 @@
 // Nota de «La crítica» (0-3 estrellas). Pura: se prueba con Vitest.
 // r: { time, hits, flashes, tickets?, ticketsMax?, coop?, easy? }
 // time: umbrales [3★, 2★, 1★] en segundos (de los datos de la función, `grading.time`).
-const WORDS = [
+export const WORDS = [
   [8, 3, '¡SENSACIONAL!'],
   [6, 2, '¡NOTABLE!'],
   [4, 1, 'APROBADO'],

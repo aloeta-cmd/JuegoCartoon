@@ -4,6 +4,7 @@ import { drawEspantajo } from './espantajo_art.js';
 import { drawHollin, drawMoth } from './tejados_art.js';
 import { drawPolilla } from './polilla_art.js';
 import { CONTENT } from '../content/index.js';
+import { localized } from '../i18n/index.js';
 
 const PORTRAITS = {
   nubarrona(ctx, x, y, s, t) {
@@ -26,14 +27,20 @@ const PORTRAITS = {
 };
 
 // cada función del mapa: { id, num, kind, place, title, star, blurb, ready, final?, needs?, portrait }
-export const SHOWS = CONTENT.map((c) => ({
-  id: c.id,
-  kind: c.kind,
-  ...c.card,
-  ready: true,
-  final: !!c.final,
-  needs: c.needs,
-  portrait: PORTRAITS[c.id] || (() => {}),
-}));
+// (los textos se traducen al leerlos, así el cambio de idioma es inmediato)
+export const SHOWS = CONTENT.map((c) =>
+  localized(
+    {
+      id: c.id,
+      kind: c.kind,
+      ...c.card,
+      ready: true,
+      final: !!c.final,
+      needs: c.needs,
+      portrait: PORTRAITS[c.id] || (() => {}),
+    },
+    ['place', 'title', 'star', 'blurb']
+  )
+);
 
 export const showById = (id) => SHOWS.find((s) => s.id === id);

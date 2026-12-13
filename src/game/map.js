@@ -6,6 +6,7 @@ import { drawPanel } from './ui.js';
 import { Player } from './player.js';
 import { SHOWS } from './shows.js';
 import { save } from './save.js';
+import { tr } from '../i18n/index.js';
 
 // paradas del camino (pie de Chispa) y puntos de control de cada tramo
 const STOPS = [
@@ -82,13 +83,13 @@ export class TownMap {
     const s = SHOWS[this.sel];
     const audio = this.app.audio;
     if (!s.ready) {
-      this.msg = '¡Esta función aún está en el taller de dibujo!';
+      this.msg = tr('¡Esta función aún está en el taller de dibujo!');
       this.msgT = 2;
       audio.sfx('warn');
       return;
     }
     if (locked(s)) {
-      this.msg = 'Supera las tres funciones para el gran estreno';
+      this.msg = tr('Supera las tres funciones para el gran estreno');
       this.msgT = 2.2;
       audio.sfx('warn');
       return;
@@ -202,14 +203,14 @@ export class TownMap {
 
     // título y contadores
     drawBanner(ctx, 'VILLA FAROLILLO', 340, 46);
-    cardText(ctx, 'plano para el espectador', 340, 86, 15, '#f3e6c4', INK, 'center', 7720);
-    cardText(ctx, '◂ Menú', 66, 34, 20, '#f3e6c4', INK, 'center', 7730);
+    cardText(ctx, tr('plano para el espectador'), 340, 86, 15, '#f3e6c4', INK, 'center', 7720);
+    cardText(ctx, tr('◂ Menú'), 66, 34, 20, '#f3e6c4', INK, 'center', 7730);
     drawPanel(ctx, 838, 46, 200, 66, 7740);
     cardText(ctx, `★ ${save.totalStars()} / ${SHOWS.length * 3}`, 838, 38, 24, '#e3b23c', INK, 'center', 7750);
     ctx.font = 'italic 13px Georgia, serif';
     ctx.fillStyle = '#2a1d12';
     ctx.textAlign = 'center';
-    ctx.fillText(`funciones vistas: ${save.clearedCount()} de ${SHOWS.length}`, 838, 66);
+    ctx.fillText(tr('funciones vistas: {n} de {total}', { n: save.clearedCount(), total: SHOWS.length }), 838, 66);
 
     this.drawInfo(ctx);
   }
@@ -270,7 +271,7 @@ export class TownMap {
       ctx.font = 'bold 13px Georgia, serif';
       ctx.fillStyle = '#f2c46d';
       ctx.textAlign = 'center';
-      ctx.fillText(`ESTRENO  ${s.needs.filter((n) => save.cleared(n)).length}/${s.needs.length}`, 0, 4);
+      ctx.fillText(`${tr('ESTRENO')}  ${s.needs.filter((n) => save.cleared(n)).length}/${s.needs.length}`, 0, 4);
       ctx.restore();
     }
     if (!s.ready) {
@@ -293,7 +294,7 @@ export class TownMap {
       ctx.font = 'bold 14px Georgia, serif';
       ctx.fillStyle = INK;
       ctx.textAlign = 'center';
-      ctx.fillText('PRÓXIMAMENTE', 0, 5);
+      ctx.fillText(tr('PRÓXIMAMENTE'), 0, 5);
       ctx.restore();
     }
     if (on) {
@@ -317,21 +318,21 @@ export class TownMap {
     const rec = save.get(s.id);
     const t = this.t;
     drawPanel(ctx, W / 2, H - 52, 640, 86, 7900);
-    cardText(ctx, `${s.final ? 'Gran final' : 'Función ' + s.num} · ${s.place}`, W / 2, H - 76, 22, '#c8442e', INK, 'center', 7910);
+    cardText(ctx, `${s.final ? tr('Gran final') : tr('Función {n}', { n: s.num })} · ${s.place}`, W / 2, H - 76, 22, '#c8442e', INK, 'center', 7910);
     ctx.font = 'italic 16px Georgia, serif';
     ctx.fillStyle = '#2a1d12';
     ctx.textAlign = 'center';
-    let line = `«${s.title}» con ${s.star}`;
-    if (rec?.cleared && rec.time) line += `   ·   mejor tiempo ${fmt(rec.time)}`;
+    let line = tr('«{title}» con {star}', { title: s.title, star: s.star });
+    if (rec?.cleared && rec.time) line += '   ·   ' + tr('mejor tiempo {time}', { time: fmt(rec.time) });
     ctx.fillText(line, W / 2, H - 50);
     const touch = this.app.input.usingTouch;
     const hint = !s.ready
-      ? 'Próximamente en este cine'
+      ? tr('Próximamente en este cine')
       : locked(s)
-        ? 'Supera las tres funciones para desbloquear el gran final'
+        ? tr('Supera las tres funciones para desbloquear el gran final')
         : touch
-          ? 'Toca para entrar'
-          : 'Intro / A para entrar  ·  ◂ ▸ para caminar';
+          ? tr('Toca para entrar')
+          : tr('Intro / A para entrar  ·  ◂ ▸ para caminar');
     if (Math.floor(t * 2) % 2 === 0 || !s.ready) cardText(ctx, hint, W / 2, H - 24, 15, '#fff6c8', INK, 'center', 7920);
     if (this.msgT > 0) {
       starburst(ctx, W / 2, H / 2 - 30, 90, 14, '#e3b23c', 7930, t);

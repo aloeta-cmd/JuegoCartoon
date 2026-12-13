@@ -8,8 +8,9 @@ import { drawNubarrona } from './nubarrona_art.js';
 import { drawEspantajo, drawCrow } from './espantajo_art.js';
 import { drawHollin, drawMoth } from './tejados_art.js';
 import { save } from './save.js';
+import { tr } from '../i18n/index.js';
 
-const CREDITS = [
+export const CREDITS = [
   ['h', '¡CHISPA!'],
   ['s', 'La Función de Medianoche'],
   ['g', ''],
@@ -106,8 +107,8 @@ export class Ending {
     if (t < scrollStart) {
       const k = clamp(t / 0.6, 0, 1);
       ctx.globalAlpha = k;
-      cardText(ctx, '¡Y LA FUNCIÓN', W / 2, 120, 40, '#f2c46d', INK, 'center', 9700);
-      cardText(ctx, 'EMPEZÓ A TIEMPO!', W / 2, 170, 40, '#f2c46d', INK, 'center', 9710);
+      cardText(ctx, tr('¡Y LA FUNCIÓN'), W / 2, 120, 40, '#f2c46d', INK, 'center', 9700);
+      cardText(ctx, tr('EMPEZÓ A TIEMPO!'), W / 2, 170, 40, '#f2c46d', INK, 'center', 9710);
       ctx.globalAlpha = 1;
     } else {
       // créditos en la pantalla
@@ -122,23 +123,23 @@ export class Ending {
         const h = LINE_H[c[0]];
         y += h;
         if (y < 20 || y > 420) continue;
-        if (c[0] === 'h') cardText(ctx, c[1], W / 2, y, 56, '#f2b84b', INK, 'center', 9720);
-        else if (c[0] === 's') cardText(ctx, c[1], W / 2, y, 26, '#efe0bd', INK, 'center', 9730);
-        else if (c[0] === 't') cardText(ctx, c[1], W / 2, y, 24, '#c8442e', '#efe0bd', 'center', 9740);
+        if (c[0] === 'h') cardText(ctx, tr(c[1]), W / 2, y, 56, '#f2b84b', INK, 'center', 9720);
+        else if (c[0] === 's') cardText(ctx, tr(c[1]), W / 2, y, 26, '#efe0bd', INK, 'center', 9730);
+        else if (c[0] === 't') cardText(ctx, tr(c[1]), W / 2, y, 24, '#c8442e', '#efe0bd', 'center', 9740);
         else if (c[0] === 'r') {
           ctx.font = 'bold 20px Georgia, serif';
           ctx.fillStyle = '#f3e6c4';
           ctx.textAlign = 'right';
-          ctx.fillText(c[1], W / 2 - 14, y);
+          ctx.fillText(tr(c[1]), W / 2 - 14, y);
           ctx.font = 'italic 18px Georgia, serif';
           ctx.textAlign = 'left';
           ctx.fillStyle = '#d8c7a8';
-          ctx.fillText(c[2], W / 2 + 14, y);
+          ctx.fillText(tr(c[2]), W / 2 + 14, y);
         } else if (c[0] === 'p') {
           ctx.font = 'italic 18px Georgia, serif';
           ctx.fillStyle = '#efe0bd';
           ctx.textAlign = 'center';
-          ctx.fillText(c[1], W / 2, y);
+          ctx.fillText(tr(c[1]), W / 2, y);
         }
       }
       ctx.restore();
@@ -149,8 +150,8 @@ export class Ending {
       if (t >= this.finT()) {
         const k = clamp((t - this.finT()) / 0.4, 0, 1);
         starburst(ctx, W / 2, 210, 150 * k, 20, '#e3b23c', 9750, t * 0.3);
-        cardText(ctx, 'FIN', W / 2, 220, 96 * k, '#fff6c8', INK, 'center', 9760);
-        if (Math.floor(t * 2) % 2 === 0) cardText(ctx, 'Pulsa para volver al mapa', W / 2, 330, 18, '#fff6c8', INK, 'center', 9770);
+        cardText(ctx, tr('FIN'), W / 2, 220, 96 * k, '#fff6c8', INK, 'center', 9760);
+        if (Math.floor(t * 2) % 2 === 0) cardText(ctx, tr('Pulsa para volver al mapa'), W / 2, 330, 18, '#fff6c8', INK, 'center', 9770);
       }
     }
     // iris de salida

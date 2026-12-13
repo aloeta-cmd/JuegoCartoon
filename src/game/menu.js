@@ -7,9 +7,11 @@ import { drawPanel, drawMenuList, tapList } from './ui.js';
 import { Player } from './player.js';
 import { save } from './save.js';
 import { settings } from './settings.js';
+import { decoTitle } from './deco.js';
+import { tr } from '../i18n/index.js';
 
 // Opciones de accesibilidad: [clave, nombre, valores, etiquetas]
-const OPTS = [
+export const OPTS = [
   ['easy', 'Modo Matiné (fácil)', [false, true], ['no', 'sí']],
   ['calm', 'Efectos suaves', [false, true], ['no', 'sí']],
   ['contrast', 'Proyectiles resaltados', [false, true], ['no', 'sí']],
@@ -17,8 +19,9 @@ const OPTS = [
   ['musicVol', 'Música', [0, 1, 2, 3], ['muda', '▮', '▮▮', '▮▮▮']],
   ['sfxVol', 'Efectos de sonido', [0, 1, 2, 3], ['mudos', '▮', '▮▮', '▮▮▮']],
   ['quality', 'Calidad', ['auto', 'alta', 'baja'], ['automática', 'alta', 'baja (móvil lento)']],
+  ['lang', 'Idioma', ['auto', 'es', 'en'], ['automático', 'español', 'English']],
 ];
-const OPT_HINT = {
+export const OPT_HINT = {
   easy: '5 bombillas, Destello más amplio y más daño a los jefes',
   calm: 'sin sacudidas de cámara, destellos fuertes ni parpadeo',
   contrast: 'contorno rojo y blanco en todo lo que hace daño',
@@ -26,9 +29,10 @@ const OPT_HINT = {
   musicVol: 'volumen de la orquesta',
   sfxVol: 'volumen de los efectos',
   quality: 'resolución interna; «automática» se adapta al dispositivo',
+  lang: 'idioma de los textos; «automático» usa el del navegador',
 };
 
-const ITEMS = [
+export const ITEMS = [
   { label: 'Mapa de Villa Farolillo', go: 'map' },
   { label: 'Jugadores', go: 'coop' },
   { label: 'Opciones', go: 'options' },
@@ -101,7 +105,7 @@ export class Menu {
     if (inp.ok() || tapped >= 0) {
       const it = ITEMS[this.sel];
       if (it.soon) {
-        this.msg = '¡Próximamente en este cine!';
+        this.msg = tr('¡Próximamente en este cine!');
         this.msgT = 1.6;
         audio.sfx('warn');
         return;
@@ -115,16 +119,16 @@ export class Menu {
       else if (it.go === 'coop') {
         this.app.coop = !this.app.coop;
         localStorage.setItem('chispa.coop', this.app.coop ? '1' : '0');
-        this.msg = this.app.coop ? '¡Pabilo se une! Él usa flechas + J/K/L o el 2.º mando' : 'Chispa actúa en solitario';
+        this.msg = this.app.coop ? tr('¡Pabilo se une! Usa las flechas + J/K/L o el 2.º mando') : tr('Chispa actúa en solitario');
         this.msgT = 2.4;
       } else if (it.go === 'reset') {
         if (this.confirmReset) {
           save.reset();
           this.confirmReset = false;
-          this.msg = 'Progreso borrado. ¡Función nueva!';
+          this.msg = tr('Progreso borrado. ¡Función nueva!');
         } else {
           this.confirmReset = true;
-          this.msg = '¿Seguro? Pulsa otra vez para borrar.';
+          this.msg = tr('¿Seguro? Pulsa otra vez para borrar.');
         }
         this.msgT = 2;
         return;
@@ -163,15 +167,17 @@ export class Menu {
     }
     // título
     const wob = Math.sin(t24(t) * 3) * 2;
-    cardText(ctx, '¡CHISPA!', W / 2, 98 + wob, 74, '#e3b23c', INK, 'center', 6100);
-    cardText(ctx, 'La Función de Medianoche', W / 2, 160, 30, '#f3e6c4', INK, 'center', 6110);
+    if (this.mode !== 'options') {
+      cardText(ctx, tr('¡CHISPA!'), W / 2, 98 + wob, 74, '#e3b23c', INK, 'center', 6100);
+      cardText(ctx, tr('La Función de Medianoche'), W / 2, 160, 30, '#f3e6c4', INK, 'center', 6110);
+    }
 
     // Chispa saludando
     this.mascot.draw(ctx);
 
     if (this.mode === 'title') {
-      if (Math.floor(t * 2) % 2 === 0) cardText(ctx, this.app.input.usingTouch ? 'Toca para empezar' : 'Pulsa Intro, Z o un botón', W / 2, 340, 28, '#fff6c8', INK, 'center', 6200);
-      cardText(ctx, '— Un cortometraje animado en tres funciones —', W / 2, 400, 16, '#e9d9b0', INK, 'center', 6210);
+      if (Math.floor(t * 2) % 2 === 0) cardText(ctx, this.app.input.usingTouch ? tr('Toca para empezar') : tr('Pulsa Intro, Z o un botón'), W / 2, 340, 28, '#fff6c8', INK, 'center', 6200);
+      cardText(ctx, tr('— Un cortometraje animado en tres funciones —'), W / 2, 400, 16, '#e9d9b0', INK, 'center', 6210);
     } else if (this.mode === 'menu') {
       drawPanel(ctx, W / 2 + 60, 370, 470, 310, 6300);
       const audio = this.app.audio;
@@ -181,11 +187,11 @@ export class Menu {
           ? `Música: ${audio.musicOn ? 'sí' : 'no'}`
           : it.go === 'coop'
             ? this.app.coop
-              ? 'Jugadores: 2 (con Pabilo)'
-              : 'Jugadores: 1'
+              ? tr('Jugadores: 2 (con Pabilo)')
+              : tr('Jugadores: 1')
             : it.go === 'map' && save.clearedCount()
-              ? `${it.label}  ★${save.totalStars()}`
-              : it.label
+              ? `${tr(it.label)}  ★${save.totalStars()}`
+              : tr(it.label)
       );
       drawMenuList(
         ctx,
@@ -199,7 +205,7 @@ export class Menu {
       );
       if (this.msgT > 0) {
         starburst(ctx, 820, 230, 70, 12, '#e3b23c', 6400, t);
-        cardText(ctx, '¡Ojo!', 820, 230, 22, '#c8442e', INK, 'center', 6410);
+        cardText(ctx, tr('¡Ojo!'), 820, 230, 22, '#c8442e', INK, 'center', 6410);
         cardText(ctx, this.msg, W / 2 + 60, 512, 18, '#fff6c8', INK, 'center', 6420);
       }
     } else if (this.mode === 'help') {
@@ -220,7 +226,7 @@ export class Menu {
       this.osel = (this.osel + 1) % n;
       audio.sfx('tick');
     }
-    const tapped = tapList(inp.tap, n, W / 2, 214, 36, 300);
+    const tapped = tapList(inp.tap, n, W / 2, 200, 32, 300);
     if (tapped >= 0) this.osel = tapped;
     const back = inp.pressed('back') || inp.pressed('pause') || ((inp.ok() || tapped >= 0) && this.osel === OPTS.length);
     if (back) {
@@ -240,17 +246,17 @@ export class Menu {
   }
 
   drawOptions(ctx) {
-    drawPanel(ctx, W / 2, 330, 780, 420, 6600);
-    cardText(ctx, 'OPCIONES', W / 2, 160, 30, '#e3b23c', INK, 'center', 6610);
-    const labels = OPTS.map(([k, name, vals, tags]) => `${name}:  ${tags[Math.max(0, vals.indexOf(settings.get(k)))]}`);
-    labels.push('Volver');
-    drawMenuList(ctx, labels, this.osel, W / 2, 214, 36, this.t);
-    const hint = this.osel < OPTS.length ? OPT_HINT[OPTS[this.osel][0]] : '';
+    drawPanel(ctx, W / 2, 322, 780, 400, 6600);
+    decoTitle(ctx, tr('OPCIONES'), W / 2, 136, 28, { id: 6610, t: this.t, rays: false });
+    const labels = OPTS.map(([k, name, vals, tags]) => `${tr(name)}:  ${tr(tags[Math.max(0, vals.indexOf(settings.get(k)))])}`);
+    labels.push(tr('Volver'));
+    drawMenuList(ctx, labels, this.osel, W / 2, 200, 32, this.t);
+    const hint = this.osel < OPTS.length ? tr(OPT_HINT[OPTS[this.osel][0]]) : '';
     ctx.font = 'italic 16px Georgia, serif';
     ctx.fillStyle = '#2a1d12';
     ctx.textAlign = 'center';
     ctx.fillText(hint, W / 2, 516);
-    cardText(ctx, this.app.input.usingTouch ? 'Toca una opción para cambiarla' : '◂ ▸ o Intro para cambiar · Retroceso para volver', W / 2, 488, 15, '#fff6c8', INK, 'center', 6620);
+    cardText(ctx, this.app.input.usingTouch ? tr('Toca una opción para cambiarla') : tr('◂ ▸ o Intro para cambiar · Retroceso para volver'), W / 2, 488, 15, '#fff6c8', INK, 'center', 6620);
   }
 
   drawHelp(ctx) {
@@ -259,30 +265,30 @@ export class Menu {
     const coop = this.app.coop && !touch;
     const rows = coop
       ? [
-          ['Chispa (jugador 1)', 'WASD · G salta · F dispara · H dash'],
-          ['', 'R Destello · Q cambia · E Fogonazo · 1.er mando'],
-          ['Pabilo (jugador 2)', 'Flechas · K salta · J dispara · L dash'],
-          ['', 'I Destello · U cambia · O Fogonazo · 2.º mando'],
-          ['Relevo de luz', 'si uno se apaga, el otro lo reenciende'],
-          ['', 'quedándose un momento junto a su lucecita'],
+          [tr('Chispa (jugador 1)'), tr('WASD · G salta · F dispara · H dash')],
+          ['', tr('R Destello · Q cambia · E Fogonazo · 1.er mando')],
+          [tr('Pabilo (jugador 2)'), tr('Flechas · K salta · J dispara · L dash')],
+          ['', tr('I Destello · U cambia · O Fogonazo · 2.º mando')],
+          [tr('Relevo de luz'), tr('si uno se apaga, el otro lo reenciende')],
+          ['', tr('quedándose un momento junto a su lucecita')],
         ]
       : touch
         ? [
-            ['Moverse / apuntar', 'Palanca izquierda'],
-            ['Saltar / Disparar', 'Botones Salto y Fuego'],
-            ['Dash', 'Botón Dash'],
-            ['Destello', 'Botón Destello, justo antes del golpe'],
-            ['Cambiar disparo / Fogonazo', '⇄ y ★'],
+            [tr('Moverse / apuntar'), tr('Palanca izquierda')],
+            [tr('Saltar / Disparar'), tr('Botones Salto y Fuego')],
+            ['Dash', tr('Botón Dash')],
+            [tr('Destello'), tr('Botón Destello, justo antes del golpe')],
+            [tr('Cambiar disparo / Fogonazo'), tr('⇄ y ★')],
           ]
         : [
-            ['Moverse / apuntar', 'Flechas o WASD · stick / cruceta'],
-            ['Saltar', 'Z o Espacio · A'],
-            ['Disparar (mantener)', 'X o J · X / gatillo derecho'],
-            ['Dash', 'C o Mayús · B'],
-            ['Destello', 'V o K · Y / gatillo izquierdo'],
-            ['Cambiar disparo / Fogonazo', 'Q o Tab · RB  /  E o L · LB'],
+            [tr('Moverse / apuntar'), tr('Flechas o WASD · stick / cruceta')],
+            [tr('Saltar'), tr('Z o Espacio · A')],
+            [tr('Disparar (mantener)'), tr('X o J · X / gatillo derecho')],
+            ['Dash', tr('C o Mayús · B')],
+            [tr('Destello'), tr('V o K · Y / gatillo izquierdo')],
+            [tr('Cambiar disparo / Fogonazo'), tr('Q o Tab · RB  /  E o L · LB')],
           ];
-    cardText(ctx, 'CÓMO SE JUEGA', W / 2, 222, 30, '#e3b23c', INK, 'center', 6510);
+    decoTitle(ctx, tr('CÓMO SE JUEGA'), W / 2, 214, 26, { id: 6510, t: this.t, rays: false });
     ctx.font = 'bold 17px Georgia, serif';
     rows.forEach((r, i) => {
       const y = 262 + i * 28;
@@ -296,9 +302,9 @@ export class Menu {
     ctx.font = 'italic 16px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#2a1d12';
-    ctx.fillText('Destello: enciende tu cola justo antes de un impacto (gotas, granizo ¡o rayos!)', W / 2, 444);
-    ctx.fillText('para absorberlo y devolverlo como rayo. Cinco Destellos cargan el Fogonazo.', W / 2, 466);
-    cardText(ctx, 'Pulsa para volver', W / 2, 500, 16, '#fff6c8', INK, 'center', 6520);
+    ctx.fillText(tr('Destello: enciende tu cola justo antes de un impacto (gotas, granizo ¡o rayos!)'), W / 2, 444);
+    ctx.fillText(tr('para absorberlo y devolverlo como rayo. Cinco Destellos cargan el Fogonazo.'), W / 2, 466);
+    cardText(ctx, tr('Pulsa para volver'), W / 2, 500, 16, '#fff6c8', INK, 'center', 6520);
   }
 }
 
