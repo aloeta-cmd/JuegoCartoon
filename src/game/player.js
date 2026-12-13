@@ -61,6 +61,21 @@ export class Player {
     this.wave = false;
   }
 
+  // suelo bajo los pies: el nivel decide (plataformas) o el suelo fijo del escenario
+  floorY(prevY) {
+    const lv = this.game.level;
+    if (lv) return lv.floor(this.x, prevY, this.y);
+    return this.y >= GROUND ? GROUND : null;
+  }
+
+  moveX(dx) {
+    const lv = this.game.level;
+    this.x += dx;
+    if (lv) this.x = lv.pushX(this.x, this.y, dx);
+    const [mn, mx] = this.game.bounds ? this.game.bounds() : [20, W - 20];
+    this.x = clamp(this.x, mn, mx);
+  }
+
   get box() {
     const h = this.duck ? 30 : 52;
     return { x: this.x - 13, y: this.y - h, w: 26, h };
@@ -98,12 +113,14 @@ export class Player {
 
     if (this.dead || this.victory) {
       this.vx *= 0.9;
-      this.x = clamp(this.x + this.vx * dt, 20, W - 20);
+      this.moveX(this.vx * dt);
       this.vy += GRAV * dt;
+      const prevY = this.y;
       this.y += this.vy * dt;
-      if (this.y >= GROUND) {
-        if (!this.onGround) this.game.fx.puff(this.x, GROUND - 4, 10, 'rgba(240,225,190,0.8)');
-        this.y = GROUND;
+      const fl = this.vy >= 0 ? this.floorY(prevY) : null;
+      if (fl != null) {
+        if (!this.onGround) this.game.fx.puff(this.x, fl - 4, 10, 'rgba(240,225,190,0.8)');
+        this.y = fl;
         this.vy = 0;
         this.onGround = true;
       } else this.onGround = false;
@@ -130,8 +147,8 @@ export class Player {
       this.dashT -= dt;
       this.vx = this.face * DASH_V;
       this.vy = 0;
-      this.x += this.vx * dt;
-      this.x = clamp(this.x, 20, W - 20);
+      this.moveX(this.vx * dt);
+      if (this.game.level && this.onGround && this.floorY(this.y - 2) == null) this.onGround = false;
       if (Math.random() < 0.6) this.game.fx.puff(this.x - this.face * 16, this.y - 20 + Math.random() * 16, 5 + Math.random() * 4, 'rgba(255,240,200,0.8)');
       return;
     }
@@ -151,8 +168,7 @@ export class Player {
     if (ax) this.face = Math.sign(ax);
     const target = this.duck ? 0 : ax * SPEED;
     this.vx += (target - this.vx) * Math.min(1, dt * (this.onGround ? 22 : 12));
-    this.x += this.vx * dt;
-    this.x = clamp(this.x, 20, W - 20);
+    this.moveX(this.vx * dt);
 
     // ---- Salto ----
     this.jumpBuf = pressed('jump') ? 0.12 : this.jumpBuf - dt;
@@ -169,16 +185,18 @@ export class Player {
     if (!held('jump') && this.vy < -260) this.vy += GRAV * 1.6 * dt; // salto variable
     this.vy += GRAV * dt;
     this.vy = Math.min(this.vy, 1100);
+    const prevY = this.y;
     this.y += this.vy * dt;
-    if (this.y >= GROUND) {
+    const fl = this.vy >= 0 ? this.floorY(prevY) : null;
+    if (fl != null) {
       if (!this.onGround) {
         this.squash = 0.7;
         this.anim.fire('land');
         this.game.audio.sfx('land');
-        this.game.fx.puff(this.x - 10, GROUND - 4, 7, 'rgba(240,225,190,0.8)');
-        this.game.fx.puff(this.x + 10, GROUND - 4, 7, 'rgba(240,225,190,0.8)');
+        this.game.fx.puff(this.x - 10, fl - 4, 7, 'rgba(240,225,190,0.8)');
+        this.game.fx.puff(this.x + 10, fl - 4, 7, 'rgba(240,225,190,0.8)');
       }
-      this.y = GROUND;
+      this.y = fl;
       this.vy = 0;
       this.onGround = true;
       this.airDash = true;

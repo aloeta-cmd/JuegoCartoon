@@ -30,7 +30,7 @@ En móvil aparecen controles táctiles (horizontal, pantalla completa).
 
 **Destello**: pulsa justo antes de que te toque un proyectil (¡también los rayos!) para absorberlo; tu cola lo devuelve como rayo al jefe y carga el medidor de luz. Con 5 cargas, lanza el **Fogonazo**.
 
-## Estado (v0.4.0)
+## Estado (v0.5.0)
 
 - **Chispa rediseñado**: luciérnaga acomodadora de cine dibujada por partes (tinta de grosor variable, sombreado plano de 2 tonos, brillos) con animador propio: respiración, carrera con smears, anticipación y follow-through, Destello, Fogonazo, victoria y derrota. Hoja de modelo en `docs/hoja-modelo-chispa.png` (se regenera abriendo `tools/hoja-modelo.html` con `npm run dev`).
 - Función 1: **Doña Nubarrona** (3 fases), redibujada al nivel de la hoja de modelo (`docs/hoja-modelo-nubarrona.png`).
@@ -39,4 +39,5 @@ En móvil aparecen controles táctiles (horizontal, pantalla completa).
 - **Mapa de Villa Farolillo**: plano ilustrado a la acuarela; Chispa camina por el sendero entre la Plaza del Reloj, la Granja, Los Tejados y el Cine. Banderines, estrellas y mejor tiempo por función.
 - **Guardado** en el navegador (`chispa.save.v1`): funciones vistas, mejor crítica y mejor tiempo; «Borrar progreso» en el menú.
 - **Tarjetas de título**: programa de mano art déco que se abre en iris antes de cada función.
-- Próximamente: Madame Polilla y el nivel «Los Tejados».
+- Función 3: **Los Tejados** (correr y disparar): carrera nocturna por los tejados hasta el Cine con cámara lateral, huecos, tendederos, chimeneas, faroles de control y 5 entradas doradas. Enemigos de la Pandilla de las Chimeneas: hollines saltarines, gallos veleta de hojalata que disparan flechas y polillas en picado.
+- Próximamente: Madame Polilla (gran final) y créditos.

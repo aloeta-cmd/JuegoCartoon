@@ -7,7 +7,14 @@ import { save } from './save.js';
 export function grade(r) {
   const timeP = r.time <= 110 ? 3 : r.time <= 150 ? 2 : r.time <= 200 ? 1 : 0;
   const hitP = r.hits === 0 ? 3 : r.hits === 1 ? 2 : r.hits === 2 ? 1 : 0;
-  const flashP = r.flashes >= 8 ? 3 : r.flashes >= 4 ? 2 : r.flashes >= 1 ? 1 : 0;
+  let flashP = r.flashes >= 8 ? 3 : r.flashes >= 4 ? 2 : r.flashes >= 1 ? 1 : 0;
+  if (r.tickets != null) {
+    // nivel de correr: cuentan las entradas doradas y el tiempo es más largo
+    flashP = r.tickets >= r.ticketsMax ? 3 : r.tickets >= 3 ? 2 : r.tickets >= 1 ? 1 : 0;
+    const tP = r.time <= 55 ? 3 : r.time <= 80 ? 2 : r.time <= 120 ? 1 : 0;
+    const total = tP + (r.hits === 0 ? 3 : r.hits === 1 ? 2 : r.hits === 2 ? 1 : 0) + flashP;
+    return total >= 8 ? { stars: 3, word: '¡SENSACIONAL!', total } : total >= 6 ? { stars: 2, word: '¡NOTABLE!', total } : total >= 4 ? { stars: 1, word: 'APROBADO', total } : { stars: 0, word: 'FLOJITO', total };
+  }
   const total = timeP + hitP + flashP;
   if (total >= 8) return { stars: 3, word: '¡SENSACIONAL!', total };
   if (total >= 6) return { stars: 2, word: '¡NOTABLE!', total };
@@ -115,8 +122,15 @@ export class Results {
     const lines = [
       ['Tiempo en escena', `${mm}:${ss}`],
       ['Golpes recibidos', `${r.hits}`],
-      ['Destellos', `${r.flashes}`],
-      ['Fogonazos', `${r.supers}`],
+      ...(r.tickets != null
+        ? [
+            ['Entradas doradas', `${r.tickets} / ${r.ticketsMax}`],
+            ['Pandilla espantada', `${r.kills}`],
+          ]
+        : [
+            ['Destellos', `${r.flashes}`],
+            ['Fogonazos', `${r.supers}`],
+          ]),
     ];
     for (const [a, b] of lines) {
       ctx.fillStyle = '#2a1d12';

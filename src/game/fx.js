@@ -6,6 +6,7 @@ let uid = 1000;
 export class Fx {
   constructor() {
     this.list = [];
+    this.camX = 0;
   }
 
   puff(x, y, r, color = 'rgba(240,230,200,0.9)', vx = 0, vy = -20) {
@@ -30,7 +31,7 @@ export class Fx {
 
   word(x, y, text, color = '#fff6c8', size = 30) {
     const half = text.length * size * 0.36;
-    x = Math.min(Math.max(x, half + 10), 960 - half - 10);
+    x = Math.min(Math.max(x, this.camX + half + 10), this.camX + 960 - half - 10);
     y = Math.max(y, size);
     this.list.push({ k: 'word', x, y, text, color, size, life: 0.6, max: 0.6, id: uid++ });
   }

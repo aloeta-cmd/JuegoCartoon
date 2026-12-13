@@ -1,6 +1,7 @@
 // Cartelera de Villa Farolillo: cada función del mapa (sólo datos, sin lógica de juego).
 import { drawNubarrona } from './nubarrona_art.js';
 import { drawEspantajo } from './espantajo_art.js';
+import { drawHollin, drawMoth } from './tejados_art.js';
 
 export const SHOWS = [
   {
@@ -40,8 +41,12 @@ export const SHOWS = [
     place: 'Los Tejados',
     title: 'Los Tejados de Villa Farolillo',
     star: 'la Pandilla de las Chimeneas',
-    blurb: 'Carrera nocturna de chimenea en chimenea hasta el cine.',
-    ready: false,
+    blurb: 'Carrera nocturna de chimenea en chimenea: ¡cinco entradas doradas esperan entre el hollín!',
+    ready: true,
+    portrait(ctx, x, y, s, t) {
+      drawHollin(ctx, x - 20 * s, y + 70 * s, s * 2.2, { t, mood: 'mad', look: [1, 0.2], id: 8300 });
+      drawMoth(ctx, x + 50 * s, y - 50 * s, s * 1.6, { t, flip: -1, id: 8350 });
+    },
   },
   {
     id: 'polilla',

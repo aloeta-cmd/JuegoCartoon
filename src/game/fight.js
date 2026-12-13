@@ -7,10 +7,12 @@ import { Nubarrona, NUBARRONA } from './boss_nubarrona.js';
 import { Espantajo, ESPANTAJO } from './boss_espantajo.js';
 import { PlazaStage } from './stage_plaza.js';
 import { MaizalStage } from './stage_maizal.js';
+import { TejadosLevel, TejadosStage, TEJADOS } from './level_tejados.js';
 
 export const BOSSES = {
   nubarrona: { def: NUBARRONA, Boss: Nubarrona, Stage: PlazaStage },
   espantajo: { def: ESPANTAJO, Boss: Espantajo, Stage: MaizalStage },
+  tejados: { def: TEJADOS, Boss: TejadosLevel, Stage: TejadosStage },
 };
 import { drawPanel, drawMenuList, tapList } from './ui.js';
 
@@ -32,7 +34,10 @@ export class Fight {
     this.shots = [];
     this.bullets = [];
     this.player = new Player(this);
+    this.camX = 0;
+    this.level = null;
     this.boss = new this.entry.Boss(this);
+    if (this.boss.isLevel) this.level = this.boss;
     this.boss.start();
     this.t = 0;
     this.state = 'intro';
@@ -70,8 +75,14 @@ export class Fight {
     for (let i = 0; i < 3; i++) this.fx.ring(cx, cy, '#fff6c8');
     this.clearBullets();
     this.boss.hazards = this.boss.hazards.filter((h) => h.warn > 0);
-    this.boss.damage(90);
+    if (this.boss.superDamage) this.boss.superDamage(90);
+    else this.boss.damage(90);
     for (const t of this.boss.targets()) this.fx.burst(t[0], t[1], '#fff6c8', 2);
+  }
+
+  bounds() {
+    if (!this.level) return [20, W - 20];
+    return [this.camX + 20, this.level.worldW - 20];
   }
 
   onPlayerDead() {
@@ -121,6 +132,12 @@ export class Fight {
     if (this.state === 'play') this.fightTime += dt;
 
     this.player.update(dt, inp);
+    if (this.level) {
+      const target = clamp(this.player.x - 360, 0, this.level.worldW - W);
+      // la cámara sólo avanza: el camino a la función es de ida
+      this.camX = Math.max(this.camX, this.camX + (target - this.camX) * Math.min(1, dt * 5));
+      this.fx.camX = this.camX;
+    }
     this.boss.update(dt);
     this.updateShots(dt);
     this.updateBullets(dt);
@@ -144,6 +161,7 @@ export class Fight {
           flashes: s.flashes,
           supers: s.supers,
           hp: this.player.hp,
+          ...(this.level ? this.level.stats() : {}),
         });
       }
     }
@@ -207,7 +225,8 @@ export class Fight {
       }
       s.x += s.vx * dt;
       s.y += s.vy * dt;
-      let dead = s.life <= 0 || s.x < -40 || s.x > W + 40 || s.y < -60 || s.y > GROUND + 10;
+      const cx = this.camX;
+      let dead = s.life <= 0 || s.x < cx - 40 || s.x > cx + W + 40 || s.y < -60 || s.y > (this.level ? H + 20 : GROUND + 10) || !!this.level?.solidAt(s.x, s.y);
       if (!dead) {
         for (const b of this.bullets) {
           if (!(b.hp > 0)) continue;
@@ -288,8 +307,9 @@ export class Fight {
           touching = (b.x - nx) ** 2 + (b.y - ny) ** 2 < r * r;
         }
         if (touching && (p.flashT > 0 || p.iframes <= 0)) {
-          p.touch(b);
-          remove = true;
+          const absorbed = p.touch(b);
+          if (!b.persist) remove = true;
+          else if (absorbed) b.onAbsorb?.(this, b);
         }
       }
       if (remove) {
@@ -301,14 +321,19 @@ export class Fight {
 
   // ---------------- Dibujo ----------------
   draw(ctx) {
+    this.stage.camX = this.camX;
     this.stage.drawBack(ctx, this.t, this.dark);
+    ctx.save();
+    ctx.translate(-Math.round(this.camX), 0);
     this.boss.drawHazards(ctx);
     this.boss.draw(ctx);
     this.drawShadow(ctx);
     this.player.draw(ctx);
     this.drawShots(ctx);
     this.drawBullets(ctx);
+    this.boss.drawFront?.(ctx);
     this.fx.draw(ctx);
+    ctx.restore();
     this.stage.drawRain?.(ctx, this.boss.phase >= 2 && !this.boss.done ? 1 : 0);
     this.drawHud(ctx);
     this.drawCards(ctx);
@@ -318,10 +343,12 @@ export class Fight {
 
   drawShadow(ctx) {
     const p = this.player;
-    const h = clamp((GROUND - p.y) / 300, 0, 1);
+    const gy = this.level ? this.level.shadowY(p.x, p.y) : GROUND;
+    if (gy == null) return;
+    const h = clamp((gy - p.y) / 300, 0, 1);
     ctx.fillStyle = `rgba(40,15,5,${0.35 * (1 - h)})`;
     ctx.beginPath();
-    ctx.ellipse(p.x, GROUND + 2, 22 * (1 - h * 0.5), 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(p.x, gy + 2, 22 * (1 - h * 0.5), 5, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
