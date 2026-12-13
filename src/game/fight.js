@@ -1,0 +1,504 @@
+// Escena de combate contra un jefe.
+import { cardText, inkBlob, inkPoly, starburst, jit, INK } from '../engine/ink.js';
+import { W, H, GROUND, COL, clamp, lerp } from './consts.js';
+import { Player, WEAPONS, METER_MAX } from './player.js';
+import { Fx } from './fx.js';
+import { Nubarrona, NUBARRONA } from './boss_nubarrona.js';
+import { PlazaStage } from './stage_plaza.js';
+import { drawPanel, drawMenuList, tapList } from './ui.js';
+
+export class Fight {
+  constructor(app) {
+    this.app = app;
+    this.audio = app.audio;
+    this.film = app.film;
+    this.def = NUBARRONA;
+    this.stage = app.cache.plaza || (app.cache.plaza = new PlazaStage());
+    this.reset();
+  }
+
+  reset() {
+    this.fx = new Fx();
+    this.shots = [];
+    this.bullets = [];
+    this.player = new Player(this);
+    this.boss = new Nubarrona(this);
+    this.boss.start();
+    this.t = 0;
+    this.state = 'intro';
+    this.started = false;
+    this.paused = false;
+    this.menuSel = 0;
+    this.hitstop = 0;
+    this.dark = 0;
+    this.darkTarget = 0;
+    this.endT = 0;
+    this.fightTime = 0;
+    this.player.locked = true;
+    this.audio.setIntensity(0);
+    this.audio.play('boss1');
+    this.audio.sfx('fanfare');
+    document.body.classList.add('playing');
+  }
+
+  setDark(v) {
+    this.darkTarget = v;
+  }
+
+  clearBullets() {
+    for (const b of this.bullets) this.fx.puff(b.x, b.y, 8, 'rgba(200,220,240,0.9)');
+    this.bullets.length = 0;
+  }
+
+  superFlash(p) {
+    const [cx, cy] = p.center();
+    this.film.flash = 1;
+    this.film.shake = 14;
+    this.audio.sfx('super');
+    this.fx.word(cx, cy - 70, '¡FOGONAZO!', '#fff6c8', 44);
+    for (let i = 0; i < 3; i++) this.fx.ring(cx, cy, '#fff6c8');
+    this.clearBullets();
+    this.boss.hazards = this.boss.hazards.filter((h) => h.warn > 0);
+    this.boss.damage(90);
+    for (const t of this.boss.targets()) this.fx.burst(t[0], t[1], '#fff6c8', 2);
+  }
+
+  onPlayerDead() {
+    this.state = 'dead';
+    this.endT = 0;
+    this.audio.stop();
+    this.audio.sfx('lose');
+  }
+
+  onBossKO() {
+    this.state = 'ko';
+    this.endT = 0;
+    this.player.locked = true;
+    this.player.iframes = 99;
+    this.audio.stop();
+    this.audio.sfx('victory');
+  }
+
+  // ---------------- Actualización ----------------
+  update(dt) {
+    const inp = this.app.input;
+    if (this.state === 'defeat') return this.updateDefeat(inp);
+
+    if (inp.pressed('pause') && (this.state === 'play' || this.state === 'intro')) {
+      this.paused = !this.paused;
+      this.menuSel = 0;
+      this.audio.sfx('tick');
+      return;
+    }
+    if (this.paused) return this.updatePause(inp);
+
+    if (this.hitstop > 0) {
+      this.hitstop -= dt;
+      return;
+    }
+
+    this.t += dt;
+    this.dark = lerp(this.dark, this.darkTarget, Math.min(1, dt * 1.5));
+    this.stage.update(dt, this.boss.phase >= 2 && !this.boss.done);
+
+    if (this.state === 'intro' && this.t > 2.4) {
+      this.state = 'play';
+      this.started = true;
+      this.player.locked = false;
+    }
+    if (this.state === 'play') this.fightTime += dt;
+
+    this.player.update(dt, inp);
+    this.boss.update(dt);
+    this.updateShots(dt);
+    this.updateBullets(dt);
+    this.fx.update(dt);
+
+    if (this.state === 'dead') {
+      this.endT += dt;
+      if (this.endT > 2.2) {
+        this.state = 'defeat';
+        this.menuSel = 0;
+      }
+    }
+    if (this.state === 'ko') {
+      this.endT += dt;
+      if (this.endT > 4.2) {
+        const s = this.player.stats;
+        this.app.showResults({
+          boss: this.def,
+          time: this.fightTime,
+          hits: s.hits,
+          flashes: s.flashes,
+          supers: s.supers,
+          hp: this.player.hp,
+        });
+      }
+    }
+  }
+
+  updatePause(inp) {
+    const opts = ['Continuar', 'Reintentar', this.audio.musicOn ? 'Música: sí' : 'Música: no', 'Salir al menú'];
+    if (inp.pressed('up')) this.menuSel = (this.menuSel + opts.length - 1) % opts.length;
+    if (inp.pressed('down')) this.menuSel = (this.menuSel + 1) % opts.length;
+    if (inp.pressed('up') || inp.pressed('down')) this.audio.sfx('tick');
+    if (inp.pressed('back')) this.paused = false;
+    const tapped = tapList(inp.tap, opts.length, W / 2, H / 2 - 40, 46);
+    if (tapped >= 0) this.menuSel = tapped;
+    if (inp.ok() || tapped >= 0) {
+      this.audio.sfx('select');
+      if (this.menuSel === 0) this.paused = false;
+      else if (this.menuSel === 1) this.reset();
+      else if (this.menuSel === 2) this.audio.musicOn = !this.audio.musicOn;
+      else this.app.goMenu();
+    }
+  }
+
+  updateDefeat(inp) {
+    this.t += 1 / 60;
+    this.fx.update(1 / 60);
+    if (inp.pressed('up') || inp.pressed('down')) {
+      this.menuSel = 1 - this.menuSel;
+      this.audio.sfx('tick');
+    }
+    const tapped = tapList(inp.tap, 2, W / 2, H / 2 + 45, 48);
+    if (tapped >= 0) this.menuSel = tapped;
+    if (inp.ok() || tapped >= 0) {
+      this.audio.sfx('select');
+      if (this.menuSel === 0) this.reset();
+      else this.app.goMenu();
+    }
+  }
+
+  updateShots(dt) {
+    const boss = this.boss;
+    const S = this.shots;
+    for (let i = S.length - 1; i >= 0; i--) {
+      const s = S[i];
+      s.life -= dt;
+      if (s.homing || s.seek) {
+        const tp = boss.aimPoint?.(s.x, s.y);
+        if (tp && !boss.ko) {
+          const want = Math.atan2(tp[1] - s.y, tp[0] - s.x);
+          const cur = Math.atan2(s.vy, s.vx);
+          let d = want - cur;
+          while (d > Math.PI) d -= Math.PI * 2;
+          while (d < -Math.PI) d += Math.PI * 2;
+          const turn = (s.homing ? 5 : 2.5) * dt;
+          const na = cur + clamp(d, -turn, turn);
+          let sp = Math.hypot(s.vx, s.vy);
+          if (s.homing) sp = Math.min(760, sp + 900 * dt);
+          s.vx = Math.cos(na) * sp;
+          s.vy = Math.sin(na) * sp;
+        }
+        if (s.homing && Math.random() < 0.5) this.fx.puff(s.x, s.y, 4, 'rgba(220,255,240,0.7)', -s.vx * 0.1, -s.vy * 0.1);
+      }
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      let dead = s.life <= 0 || s.x < -40 || s.x > W + 40 || s.y < -60 || s.y > GROUND + 10;
+      if (!dead && boss.hit(s.x, s.y, s.r)) {
+        boss.damage(s.dmg);
+        this.fx.burst(s.x, s.y, s.kind === 'beam' ? '#fff6c8' : '#ffe9a8');
+        if (s.kind === 'beam') {
+          this.fx.word(s.x, s.y - 30, '¡PUM!', '#fff6c8', 28);
+          this.film.shake = 5;
+        }
+        dead = true;
+      }
+      if (dead) {
+        S[i] = S[S.length - 1];
+        S.pop();
+      }
+    }
+  }
+
+  updateBullets(dt) {
+    const p = this.player;
+    const B = this.bullets;
+    const box = p.box;
+    const [pcx, pcy] = p.center();
+    for (let i = B.length - 1; i >= 0; i--) {
+      const b = B[i];
+      b.vy += (b.grav || 0) * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.t = (b.t || 0) + dt;
+      let remove = false;
+
+      if (b.y + b.r >= GROUND) {
+        if (b.kind === 'hail' && b.bounces > 0) {
+          b.y = GROUND - b.r;
+          b.vy = -Math.abs(b.vy) * b.bounce;
+          b.bounces--;
+          this.fx.puff(b.x, GROUND - 4, 8, 'rgba(240,240,250,0.9)');
+        } else if (b.onGround === 'split') {
+          this.fx.splash(b.x, GROUND - 4);
+          for (const dir of [-1, 1]) this.bullets.push({ kind: 'runner', x: b.x + dir * 10, y: GROUND - 10, vx: dir * 270, vy: -120, r: 10, grav: 900, bounce: 0.4, bounces: 99 });
+          remove = true;
+        } else if (b.kind === 'runner') {
+          b.y = GROUND - b.r;
+          b.vy = -160;
+        } else {
+          this.fx.splash(b.x, GROUND - 2);
+          remove = true;
+        }
+      }
+      if (b.x < -60 || b.x > W + 60 || b.y < -200) remove = true;
+
+      if (!remove && !p.dead) {
+        let touching;
+        if (p.flashT > 0) {
+          touching = Math.hypot(b.x - pcx, b.y - pcy) < 44 + b.r;
+        } else {
+          const r = b.r * 0.75;
+          const nx = clamp(b.x, box.x, box.x + box.w);
+          const ny = clamp(b.y, box.y, box.y + box.h);
+          touching = (b.x - nx) ** 2 + (b.y - ny) ** 2 < r * r;
+        }
+        if (touching && (p.flashT > 0 || p.iframes <= 0)) {
+          p.touch(b);
+          remove = true;
+        }
+      }
+      if (remove) {
+        B[i] = B[B.length - 1];
+        B.pop();
+      }
+    }
+  }
+
+  // ---------------- Dibujo ----------------
+  draw(ctx) {
+    this.stage.drawBack(ctx, this.t, this.dark);
+    this.boss.drawHazards(ctx);
+    this.boss.draw(ctx);
+    this.drawShadow(ctx);
+    this.player.draw(ctx);
+    this.drawShots(ctx);
+    this.drawBullets(ctx);
+    this.fx.draw(ctx);
+    this.stage.drawRain(ctx, this.boss.phase >= 2 && !this.boss.done ? 1 : 0);
+    this.drawHud(ctx);
+    this.drawCards(ctx);
+    if (this.paused) this.drawPause(ctx);
+    if (this.state === 'defeat') this.drawDefeat(ctx);
+  }
+
+  drawShadow(ctx) {
+    const p = this.player;
+    const h = clamp((GROUND - p.y) / 300, 0, 1);
+    ctx.fillStyle = `rgba(40,15,5,${0.35 * (1 - h)})`;
+    ctx.beginPath();
+    ctx.ellipse(p.x, GROUND + 2, 22 * (1 - h * 0.5), 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawShots(ctx) {
+    ctx.save();
+    for (const s of this.shots) {
+      const a = Math.atan2(s.vy, s.vx);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(a);
+      if (s.kind === 'spark') {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(255,220,120,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(-8, 0, 20, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+        inkBlob(ctx, 0, 0, 10, 5.5, COL.glow, 2, (s.x | 0) % 7);
+        inkBlob(ctx, 2, -1, 4, 2, '#ffffff', 0.1, 3);
+      } else if (s.kind === 'flare') {
+        starburst(ctx, 0, 0, 10, 5, '#ff9b52', 77 + ((s.life * 20) | 0), s.life * 12);
+      } else if (s.kind === 'rocket') {
+        inkBlob(ctx, 0, 0, 12, 6, '#9fe3c6', 2, 5);
+        inkBlob(ctx, -10, 0, 4, 4, '#ffe27a', 1.5, 6);
+        inkBlob(ctx, 6, -2, 3, 2, '#ffffff', 0.1, 8);
+      } else if (s.kind === 'beam') {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(255,240,170,0.5)';
+        ctx.beginPath();
+        ctx.ellipse(-30, 0, 50, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+        inkBlob(ctx, -14, 0, 26, 8, '#fff6c8', 2.5, 11);
+        inkBlob(ctx, -10, 0, 14, 3, '#ffffff', 0.1, 12);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  drawBullets(ctx) {
+    for (const b of this.bullets) {
+      const id = 3000 + (b.x | 0) % 13;
+      if (b.kind === 'drop' || b.kind === 'bigdrop' || b.kind === 'runner') {
+        const a = Math.atan2(b.vy, b.vx) - Math.PI / 2;
+        const r = b.r;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.kind === 'runner' ? 0 : a);
+        // gota con punta
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 2.1);
+        ctx.quadraticCurveTo(r * 1.35, 0, 0, r * 1.15);
+        ctx.quadraticCurveTo(-r * 1.35, 0, 0, -r * 2.1);
+        ctx.fill();
+        ctx.fillStyle = b.kind === 'bigdrop' ? '#4f93c4' : COL.drop;
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 1.7);
+        ctx.quadraticCurveTo(r * 1.05, 0, 0, r * 0.85);
+        ctx.quadraticCurveTo(-r * 1.05, 0, 0, -r * 1.7);
+        ctx.fill();
+        ctx.fillStyle = '#e8f6ff';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.3, -r * 0.2, r * 0.18, r * 0.32, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        if (b.kind !== 'drop') {
+          // carita
+          ctx.fillStyle = INK;
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.25, r * 0.1, 1.8, 3, 0, 0, Math.PI * 2);
+          ctx.ellipse(r * 0.25, r * 0.1, 1.8, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (b.kind === 'hail') {
+        inkBlob(ctx, b.x, b.y, b.r, b.r, '#eef3f8', 2.5, id);
+        inkBlob(ctx, b.x - 3, b.y - 4, 4, 3, '#ffffff', 0.1, id + 1);
+        ctx.strokeStyle = 'rgba(90,120,150,0.7)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(b.x - 5, b.y + 2);
+        ctx.lineTo(b.x + 4, b.y + 5);
+        ctx.stroke();
+      }
+    }
+  }
+
+  drawHud(ctx) {
+    const p = this.player;
+    // en táctil el marcador sube arriba para no quedar bajo la palanca
+    const by = this.app.input.usingTouch ? 40 : H - 34;
+    // bombillas de vida
+    for (let i = 0; i < p.maxHp; i++) {
+      const x = 34 + i * 34;
+      const y = by;
+      const on = i < p.hp;
+      if (on) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(255,220,120,0.25)';
+        ctx.beginPath();
+        ctx.arc(x, y - 4, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      inkBlob(ctx, x, y - 5, 11, 12, on ? '#fff0a8' : '#7d7466', 2.5, 4000 + i);
+      inkPoly(ctx, [[x - 6, y + 5], [x + 6, y + 5], [x + 5, y + 14], [x - 5, y + 14]], '#b9a27a', 2, 4010 + i);
+      if (!on) {
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x - 5, y - 12);
+        ctx.lineTo(x + 2, y - 5);
+        ctx.lineTo(x - 3, y);
+        ctx.stroke();
+      }
+    }
+    // medidor de luz (Destellos)
+    for (let i = 0; i < METER_MAX; i++) {
+      const x = 150 + i * 24;
+      const y = by - 2;
+      const on = i < p.meter;
+      const full = p.meter >= METER_MAX;
+      const pulse = full ? 0.5 + 0.5 * Math.sin(this.t * 10) : 1;
+      inkPoly(ctx, [[x - 8, y - 12], [x + 8, y - 12], [x + 8, y + 12], [x - 8, y + 12]], on ? `rgba(255,${Math.floor(200 + 50 * pulse)},110,1)` : '#4a3f33', 2.2, 4100 + i);
+    }
+    if (p.meter >= METER_MAX) cardText(ctx, this.app.input.usingTouch ? '★ ¡Fogonazo listo!' : '¡Fogonazo listo! (E)', 214, (this.app.input.usingTouch ? by + 30 : by - 30), 15, '#fff0a8', INK, 'center', 4200);
+    // arma y rayos cargados
+    const w = WEAPONS[p.weapon];
+    cardText(ctx, w.name, 290, by - 2, 18, w.color, INK, 'left', 4300);
+    for (let i = 0; i < p.charged; i++) starburst(ctx, 390 + i * 20, by - 2, 8, 5, '#fff6c8', 4400 + i, this.t * 4);
+
+    // tormentómetro (vida del jefe)
+    if (this.state !== 'intro' || this.t > 1.2) {
+      const bw = 260;
+      const x0 = W / 2 - bw / 2;
+      const y0 = 18;
+      const k = this.boss.hp / this.boss.maxHp;
+      inkPoly(ctx, [[x0, y0], [x0 + bw, y0], [x0 + bw, y0 + 12], [x0, y0 + 12]], '#3a2f28', 2.5, 4500);
+      if (k > 0) {
+        ctx.fillStyle = this.boss.phase === 1 ? '#9fb6cc' : this.boss.phase === 2 ? '#7f8fb5' : '#c8a0d8';
+        ctx.fillRect(x0 + 2, y0 + 2, (bw - 4) * k, 8);
+      }
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      for (const f of [2 / 3, 1 / 3]) {
+        ctx.beginPath();
+        ctx.moveTo(x0 + bw * f, y0 - 3);
+        ctx.lineTo(x0 + bw * f, y0 + 15);
+        ctx.stroke();
+      }
+      cardText(ctx, this.def.name, W / 2, y0 + 28, 14, '#f3e6c4', INK, 'center', 4510);
+    }
+  }
+
+  drawCards(ctx) {
+    const t = this.t;
+    if (this.state === 'intro' || (this.state === 'play' && t < 3.2)) {
+      if (t < 1.7) {
+        const k = Math.min(1, t / 0.25);
+        drawPanel(ctx, W / 2, 170, 520 * k, 130, 4600);
+        if (k >= 1) {
+          cardText(ctx, this.def.name.toUpperCase(), W / 2, 150, 44, '#f3e6c4', INK, 'center', 4610);
+          cardText(ctx, this.def.subtitle, W / 2, 200, 20, '#e3b23c', INK, 'center', 4620);
+        }
+      } else if (t < 3.2) {
+        const k = (t - 1.7) / 1.5;
+        const s = k < 0.15 ? k / 0.15 : 1;
+        ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
+        starburst(ctx, W / 2, 250, 190 * s, 16, '#e3b23c', 4630, t * 0.5);
+        cardText(ctx, '¡A ESCENA!', W / 2, 250, 64 * s, '#fff6c8', INK, 'center', 4640);
+        ctx.globalAlpha = 1;
+      }
+    }
+    if (this.state === 'ko') {
+      const k = this.endT;
+      if (k > 0.2) {
+        const s = Math.min(1, (k - 0.2) / 0.2);
+        starburst(ctx, W / 2, 230, 240 * s, 18, '#fff0a8', 4650, k * 0.3);
+        cardText(ctx, '¡SE DESPEJÓ!', W / 2, 230, 70 * s, '#c8442e', INK, 'center', 4660);
+      }
+    }
+    if (this.state === 'dead' && this.endT > 0.6) {
+      cardText(ctx, '¡SE FUNDIÓ LA BOMBILLA!', W / 2, 220, 52, '#f3e6c4', INK, 'center', 4670);
+    }
+  }
+
+  drawPause(ctx) {
+    ctx.fillStyle = 'rgba(15,8,2,0.55)';
+    ctx.fillRect(0, 0, W, H);
+    drawPanel(ctx, W / 2, H / 2, 380, 300, 4700);
+    cardText(ctx, 'INTERMEDIO', W / 2, H / 2 - 105, 38, '#e3b23c', INK, 'center', 4710);
+    const opts = ['Continuar', 'Reintentar', this.audio.musicOn ? 'Música: sí' : 'Música: no', 'Salir al menú'];
+    drawMenuList(ctx, opts, this.menuSel, W / 2, H / 2 - 40, 46, this.t);
+  }
+
+  drawDefeat(ctx) {
+    ctx.fillStyle = 'rgba(15,8,2,0.6)';
+    ctx.fillRect(0, 0, W, H);
+    drawPanel(ctx, W / 2, H / 2, 600, 330, 4800);
+    cardText(ctx, '¡SE FUNDIÓ LA BOMBILLA!', W / 2, H / 2 - 115, 36, '#c8442e', INK, 'center', 4810);
+    ctx.font = 'italic 19px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#3a2a1a';
+    ctx.fillText(`«${this.def.quoteLose}»`, W / 2, H / 2 - 65);
+    const pct = Math.round(this.boss.progress * 100);
+    ctx.font = 'bold 18px Georgia, serif';
+    ctx.fillText(`Tormenta despejada: ${pct}%`, W / 2, H / 2 - 30);
+    drawMenuList(ctx, ['Reintentar', 'Volver al menú'], this.menuSel, W / 2, H / 2 + 45, 48, this.t);
+  }
+}
