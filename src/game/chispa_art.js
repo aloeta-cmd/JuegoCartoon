@@ -36,7 +36,7 @@ export const PAL = {
 // ---------------------------------------------------------------------------
 
 // path(ctx, inflate) traza la forma (inflada `inflate` unidades)
-function shaded(ctx, path, base, shade, lw, opts = {}) {
+export function shaded(ctx, path, base, shade, lw, opts = {}) {
   const { sdx = -0.22, sdy = -0.28, k = 1, hl = null, noOutline = false } = opts;
   if (!noOutline) {
     ctx.fillStyle = INK;
@@ -67,9 +67,9 @@ function shaded(ctx, path, base, shade, lw, opts = {}) {
   if (hl) hl(ctx);
 }
 
-const ell = (x, y, rx, ry, rot = 0, id = 1, wob = 0.6) => (ctx, inf) => blobPath(ctx, x, y, Math.max(0.5, rx + inf), Math.max(0.5, ry + inf), id, wob, rot, 20);
+export const ell = (x, y, rx, ry, rot = 0, id = 1, wob = 0.6) => (ctx, inf) => blobPath(ctx, x, y, Math.max(0.5, rx + inf), Math.max(0.5, ry + inf), id, wob, rot, 20);
 
-function hiDot(ctx, x, y, rx, ry, rot = -0.5, a = 0.85) {
+export function hiDot(ctx, x, y, rx, ry, rot = -0.5, a = 0.85) {
   ctx.fillStyle = `rgba(255,255,255,${a})`;
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
@@ -77,7 +77,7 @@ function hiDot(ctx, x, y, rx, ry, rot = -0.5, a = 0.85) {
 }
 
 // Manguera con brillo para dar volumen
-function hoseLimb(ctx, x1, y1, x2, y2, bend, w, id) {
+export function hoseLimb(ctx, x1, y1, x2, y2, bend, w, id, col = null) {
   const mx = (x1 + x2) / 2;
   const my = (y1 + y2) / 2;
   const dx = x2 - x1;
@@ -87,6 +87,12 @@ function hoseLimb(ctx, x1, y1, x2, y2, bend, w, id) {
   const cy = my + (dx / len) * bend;
   const pts = quad(x1, y1, cx, cy, x2, y2, 10);
   stroke(ctx, pts, w, INK, id, 0.1, 0.25);
+  if (col) {
+    // manga o cuerda de color con contorno de tinta
+    stroke(ctx, pts.map((p) => [p[0] - w * 0.06, p[1] - w * 0.08]), w * 0.62, col[1], id + 40, 0.1, 0.2);
+    stroke(ctx, pts.slice(1, 9).map((p) => [p[0] - w * 0.14, p[1] - w * 0.18]), w * 0.36, col[0], id + 45, 0.4, 0.2);
+    return;
+  }
   // brillo fino del lado de la luz
   const hl = pts.slice(2, 7).map((p) => [p[0] - w * 0.18, p[1] - w * 0.22]);
   stroke(ctx, hl, w * 0.28, PAL.sheen, id + 50, 0.9, 0.15);
@@ -96,13 +102,13 @@ function hoseLimb(ctx, x1, y1, x2, y2, bend, w, id) {
 // Guantes (4 dedos: pulgar + 3) — origen en la muñeca, la mano apunta a +x
 // kind: fist | open | point | thumb | wave | grab
 // ---------------------------------------------------------------------------
-export function drawGlove(ctx, x, y, ang, kind = 'fist', s = 1, flip = 1, id = 1) {
+export function drawGlove(ctx, x, y, ang, kind = 'fist', s = 1, flip = 1, id = 1, col = null) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(ang);
   ctx.scale(s, s * flip);
-  const G = PAL.glove;
-  const GS = PAL.gloveSh;
+  const G = col ? col[0] : PAL.glove;
+  const GS = col ? col[1] : PAL.gloveSh;
   const lw = 1.7;
   const finger = (fx, fy, rx, ry, rot, i) => shaded(ctx, ell(fx, fy, rx, ry, rot, id + 10 + i), G, GS, lw, { k: 0.25 });
   // dedos de atrás
@@ -131,7 +137,7 @@ export function drawGlove(ctx, x, y, ang, kind = 'fist', s = 1, flip = 1, id = 1
   else if (kind === 'open' || kind === 'wave') finger(7, -8.5, 5.2, 2.6, -1.05, 5);
   else finger(8, -5.6, 4.8, 2.7, -0.35, 5);
   // puño del guante, enrollado
-  shaded(ctx, ell(-1.5, 0, 4.4, 7.6, 0, id + 30), G, GS, lw, { k: 0.3 });
+  shaded(ctx, ell(-1.5, 0, 4.4, 7.6, 0, id + 30), col ? col[2] || G : G, GS, lw, { k: 0.3 });
   ctx.strokeStyle = 'rgba(29,20,13,0.55)';
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -246,24 +252,26 @@ export function drawHead(ctx, face, o = {}) {
   shaded(ctx, ell(23.5, 4, 4.6, 4.1, 0, id + 200), PAL.nose, PAL.noseSh, 1.7, { k: 0.35, hl: (c) => hiDot(c, 22.2, 2.4, 1.5, 1, -0.4, 0.9) });
 }
 
-function drawEye(ctx, x, y, w, h, kind = 'open', look, id, side, t) {
+export function drawEye(ctx, x, y, w, h, kind = 'open', look, id, side, t, lidCol = PAL.mask, lw = 1.5) {
   const [lx, ly] = look;
   if (kind === 'closed' || kind === 'happy') {
     // arco cerrado (feliz: hacia arriba)
     const up = kind === 'happy' ? -1 : 1;
-    stroke(ctx, quad(x - w, y + 1, x, y + 1 + up * 5, x + w, y + 1, 6), 2.6, INK, id, 0.55, 0.3);
+    stroke(ctx, quad(x - w, y + 1, x, y + 1 + up * h * 0.55, x + w, y + 1, 6), 2.6 * Math.max(1, w / 6), INK, id, 0.55, 0.3);
     return;
   }
   if (kind === 'x') {
-    stroke(ctx, [[x - w * 0.8, y - h * 0.5], [x + w * 0.8, y + h * 0.5]], 2.6, INK, id, 0.3, 0.3);
-    stroke(ctx, [[x + w * 0.8, y - h * 0.5], [x - w * 0.8, y + h * 0.5]], 2.6, INK, id + 1, 0.3, 0.3);
+    const xw = 2.6 * Math.max(1, w / 6);
+    stroke(ctx, [[x - w * 0.8, y - h * 0.5], [x + w * 0.8, y + h * 0.5]], xw, INK, id, 0.3, 0.3);
+    stroke(ctx, [[x + w * 0.8, y - h * 0.5], [x - w * 0.8, y + h * 0.5]], xw, INK, id + 1, 0.3, 0.3);
     return;
   }
   if (kind === 'spiral') {
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.6 * Math.max(1, w / 6);
     ctx.beginPath();
-    for (let a = 0; a < 11; a += 0.35) ctx.lineTo(x + Math.cos(a * side + t * 9) * a * 0.55, y + Math.sin(a * side + t * 9) * a * 0.75);
+    const sk = w / 5.5;
+    for (let a = 0; a < 11; a += 0.35) ctx.lineTo(x + Math.cos(a * side + t * 9) * a * 0.55 * sk, y + Math.sin(a * side + t * 9) * a * 0.75 * sk);
     ctx.stroke();
     return;
   }
@@ -271,7 +279,7 @@ function drawEye(ctx, x, y, w, h, kind = 'open', look, id, side, t) {
   const W = w * big;
   const Hh = h * big;
   // blanco del ojo con línea de tinta
-  shaded(ctx, ell(x, y, W, Hh, 0, id), PAL.eye, '#e6dccb', 1.5, { k: 0.2 });
+  shaded(ctx, ell(x, y, W, Hh, 0, id), PAL.eye, '#e6dccb', lw, { k: 0.2 * (w / 5) });
   // pupila de pastel
   const pr = kind === 'wide' ? 0.42 : 0.62;
   const px = x + lx * W * 0.38;
@@ -298,7 +306,7 @@ function drawEye(ctx, x, y, w, h, kind = 'open', look, id, side, t) {
   hiDot(ctx, px - pw * 0.4, py + ph * 0.35, pw * 0.2, ph * 0.13, 0, 0.9);
   // párpado
   if (kind === 'half' || kind === 'sly') {
-    ctx.fillStyle = PAL.mask;
+    ctx.fillStyle = lidCol;
     ctx.beginPath();
     const lid = kind === 'half' ? 0.15 : -0.1;
     ctx.ellipse(x, y - Hh * (0.75 - lid), W * 1.3, Hh * 0.62, side * -0.15, 0, Math.PI * 2);
@@ -307,7 +315,7 @@ function drawEye(ctx, x, y, w, h, kind = 'open', look, id, side, t) {
   ctx.restore();
   if (kind === 'half' || kind === 'sly') {
     const ly2 = y - Hh * (kind === 'half' ? 0.2 : 0.45);
-    stroke(ctx, [[x - W * 1.05, ly2 + side * 0.8], [x + W * 1.05, ly2 - side * 0.8]], 2.4, INK, id + 7, 0.4, 0.2);
+    stroke(ctx, [[x - W * 1.05, ly2 + side * 0.8], [x + W * 1.05, ly2 - side * 0.8]], 2.4 * Math.max(1, w / 6), INK, id + 7, 0.4, 0.2);
   }
 }
 
@@ -708,7 +716,7 @@ export function drawGhost(ctx, p, color, alpha) {
   ctx.restore();
 }
 
-function mix(a, b, k) {
+export function mix(a, b, k) {
   const pa = parseInt(a.slice(1), 16);
   const pb = parseInt(b.slice(1), 16);
   const r = Math.round(((pa >> 16) & 255) * (1 - k) + ((pb >> 16) & 255) * k);

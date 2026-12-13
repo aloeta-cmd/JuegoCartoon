@@ -7,8 +7,8 @@ import { drawPanel, drawMenuList, tapList } from './ui.js';
 import { Player } from './player.js';
 
 const ITEMS = [
-  { label: 'Función 1: Doña Nubarrona', go: 'fight' },
-  { label: 'Función 2: Sargento Espantajo', soon: true },
+  { label: 'Función 1: Doña Nubarrona', go: 'fight', id: 'nubarrona' },
+  { label: 'Función 2: Sargento Espantajo', go: 'fight', id: 'espantajo' },
   { label: 'Función 3: Madame Polilla', soon: true },
   { label: 'Los Tejados (correr y disparar)', soon: true },
   { label: 'Cómo se juega', go: 'help' },
@@ -78,7 +78,7 @@ export class Menu {
         return;
       }
       audio.sfx('select');
-      if (it.go === 'fight') this.app.startFight();
+      if (it.go === 'fight') this.app.startFight(it.id);
       else if (it.go === 'help') this.mode = 'help';
       else if (it.go === 'music') audio.musicOn = !audio.musicOn;
       else if (it.go === 'fs') this.app.toggleFullscreen();

@@ -4,16 +4,26 @@ import { W, H, GROUND, COL, clamp, lerp } from './consts.js';
 import { Player, WEAPONS, METER_MAX } from './player.js';
 import { Fx } from './fx.js';
 import { Nubarrona, NUBARRONA } from './boss_nubarrona.js';
+import { Espantajo, ESPANTAJO } from './boss_espantajo.js';
 import { PlazaStage } from './stage_plaza.js';
+import { MaizalStage } from './stage_maizal.js';
+
+export const BOSSES = {
+  nubarrona: { def: NUBARRONA, Boss: Nubarrona, Stage: PlazaStage },
+  espantajo: { def: ESPANTAJO, Boss: Espantajo, Stage: MaizalStage },
+};
 import { drawPanel, drawMenuList, tapList } from './ui.js';
 
 export class Fight {
-  constructor(app) {
+  constructor(app, id = 'nubarrona') {
     this.app = app;
     this.audio = app.audio;
     this.film = app.film;
-    this.def = NUBARRONA;
-    this.stage = app.cache.plaza || (app.cache.plaza = new PlazaStage());
+    this.id = BOSSES[id] ? id : 'nubarrona';
+    this.entry = BOSSES[this.id];
+    this.def = this.entry.def;
+    const key = 'stage_' + this.id;
+    this.stage = app.cache[key] || (app.cache[key] = new this.entry.Stage());
     this.reset();
   }
 
@@ -22,7 +32,7 @@ export class Fight {
     this.shots = [];
     this.bullets = [];
     this.player = new Player(this);
-    this.boss = new Nubarrona(this);
+    this.boss = new this.entry.Boss(this);
     this.boss.start();
     this.t = 0;
     this.state = 'intro';
@@ -36,7 +46,8 @@ export class Fight {
     this.fightTime = 0;
     this.player.locked = true;
     this.audio.setIntensity(0);
-    this.audio.play('boss1');
+    this.audio.stop();
+    this.audio.play(this.def.song || 'boss1');
     this.audio.sfx('fanfare');
     document.body.classList.add('playing');
   }
@@ -197,6 +208,22 @@ export class Fight {
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       let dead = s.life <= 0 || s.x < -40 || s.x > W + 40 || s.y < -60 || s.y > GROUND + 10;
+      if (!dead) {
+        for (const b of this.bullets) {
+          if (!(b.hp > 0)) continue;
+          if (Math.hypot(b.x - s.x, b.y - s.y) < b.r + s.r) {
+            b.hp -= s.dmg;
+            this.fx.burst(s.x, s.y, '#ffe9a8');
+            this.audio.sfx('hit');
+            if (b.hp <= 0) {
+              b.dead = true;
+              b.onDeath?.(this, b);
+            }
+            dead = true;
+            break;
+          }
+        }
+      }
       if (!dead && boss.hit(s.x, s.y, s.r)) {
         boss.damage(s.dmg);
         this.fx.burst(s.x, s.y, s.kind === 'beam' ? '#fff6c8' : '#ffe9a8');
@@ -220,13 +247,17 @@ export class Fight {
     const [pcx, pcy] = p.center();
     for (let i = B.length - 1; i >= 0; i--) {
       const b = B[i];
-      b.vy += (b.grav || 0) * dt;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-      b.t = (b.t || 0) + dt;
-      let remove = false;
+      let remove = !!b.dead;
+      if (b.update) {
+        if (!remove && b.update(b, dt, this)) remove = true;
+      } else {
+        b.vy += (b.grav || 0) * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.t = (b.t || 0) + dt;
+      }
 
-      if (b.y + b.r >= GROUND) {
+      if (!b.update && b.y + b.r >= GROUND) {
         if (b.kind === 'hail' && b.bounces > 0) {
           b.y = GROUND - b.r;
           b.vy = -Math.abs(b.vy) * b.bounce;
@@ -244,9 +275,9 @@ export class Fight {
           remove = true;
         }
       }
-      if (b.x < -60 || b.x > W + 60 || b.y < -200) remove = true;
+      if (!b.update && (b.x < -60 || b.x > W + 60 || b.y < -200)) remove = true;
 
-      if (!remove && !p.dead) {
+      if (!remove && !p.dead && !b.noHit) {
         let touching;
         if (p.flashT > 0) {
           touching = Math.hypot(b.x - pcx, b.y - pcy) < 44 + b.r;
@@ -278,7 +309,7 @@ export class Fight {
     this.drawShots(ctx);
     this.drawBullets(ctx);
     this.fx.draw(ctx);
-    this.stage.drawRain(ctx, this.boss.phase >= 2 && !this.boss.done ? 1 : 0);
+    this.stage.drawRain?.(ctx, this.boss.phase >= 2 && !this.boss.done ? 1 : 0);
     this.drawHud(ctx);
     this.drawCards(ctx);
     if (this.paused) this.drawPause(ctx);
@@ -333,6 +364,10 @@ export class Fight {
 
   drawBullets(ctx) {
     for (const b of this.bullets) {
+      if (b.draw) {
+        b.draw(ctx, b, this.t);
+        continue;
+      }
       const id = 3000 + (b.x | 0) % 13;
       if (b.kind === 'drop' || b.kind === 'bigdrop' || b.kind === 'runner') {
         const a = Math.atan2(b.vy, b.vx) - Math.PI / 2;
@@ -471,7 +506,7 @@ export class Fight {
       if (k > 0.2) {
         const s = Math.min(1, (k - 0.2) / 0.2);
         starburst(ctx, W / 2, 230, 240 * s, 18, '#fff0a8', 4650, k * 0.3);
-        cardText(ctx, '¡SE DESPEJÓ!', W / 2, 230, 70 * s, '#c8442e', INK, 'center', 4660);
+        cardText(ctx, (this.def.winCard || '¡SE DESPEJÓ!'), W / 2, 230, 70 * s, '#c8442e', INK, 'center', 4660);
       }
     }
     if (this.state === 'dead' && this.endT > 0.6) {
@@ -499,7 +534,7 @@ export class Fight {
     ctx.fillText(`«${this.def.quoteLose}»`, W / 2, H / 2 - 65);
     const pct = Math.round(this.boss.progress * 100);
     ctx.font = 'bold 18px Georgia, serif';
-    ctx.fillText(`Tormenta despejada: ${pct}%`, W / 2, H / 2 - 30);
+    ctx.fillText(`${this.def.progressLabel}: ${pct}%`, W / 2, H / 2 - 30);
     drawMenuList(ctx, ['Reintentar', 'Volver al menú'], this.menuSel, W / 2, H / 2 + 45, 48, this.t);
   }
 }

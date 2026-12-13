@@ -2,7 +2,6 @@
 import { cardText, inkPoly, starburst, inkBlob, INK } from '../engine/ink.js';
 import { W, H } from './consts.js';
 import { drawMenuList, wrapText, tapList } from './ui.js';
-import { drawCloud } from './boss_nubarrona.js';
 
 export function grade(r) {
   const timeP = r.time <= 110 ? 3 : r.time <= 150 ? 2 : r.time <= 200 ? 1 : 0;
@@ -22,9 +21,10 @@ export class Results {
     this.g = grade(r);
     this.t = 0;
     this.sel = 0;
-    const best = Number(localStorage.getItem('chispa.best.nubarrona') || -1);
+    this.key = 'chispa.best.' + (r.boss.id || 'nubarrona');
+    const best = Number(localStorage.getItem(this.key) || -1);
     this.newBest = this.g.total > best;
-    if (this.newBest) localStorage.setItem('chispa.best.nubarrona', String(this.g.total));
+    if (this.newBest) localStorage.setItem(this.key, String(this.g.total));
     app.audio.play('title');
     document.body.classList.remove('playing');
   }
@@ -41,7 +41,7 @@ export class Results {
     if (tapped >= 0) this.sel = tapped;
     if (inp.ok() || tapped >= 0) {
       this.app.audio.sfx('select');
-      if (this.sel === 0) this.app.startFight();
+      if (this.sel === 0) this.app.startFight(this.r.boss.id);
       else this.app.goMenu();
     }
   }
@@ -83,7 +83,7 @@ export class Results {
     ctx.fillRect(x0 + 20, y0 + 76, w - 40, 3);
     ctx.fillRect(x0 + 20, y0 + 82, w - 40, 1);
     ctx.font = 'bold 38px Georgia, serif';
-    ctx.fillText('¡CHISPA DESPEJA LA TORMENTA!', W / 2, y0 + 124);
+    ctx.fillText(r.boss.headline, W / 2, y0 + 124);
 
     // "fotografía"
     const px = x0 + 30;
@@ -97,14 +97,14 @@ export class Results {
     ctx.fillStyle = '#b8b2a5';
     ctx.fillRect(px, py, 250, 170);
     ctx.filter = 'grayscale(1) contrast(1.2)';
-    drawCloud(ctx, px + 125, py + 95, 0.6, { t: this.t, mouth: 0.6, squeeze: 0, arms: 'rest', mood: 'ko', dark: false, hit: 0, hat: true, look: [0, 0], id: 7100 });
+    r.boss.photo(ctx, px + 125, py + 95, 0.6, this.t);
     ctx.filter = 'none';
     ctx.restore();
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
     ctx.strokeRect(px, py, 250, 170);
     ctx.font = 'italic 12px Georgia, serif';
-    ctx.fillText('Doña Nubarrona, tras la función:', px + 125, py + 186);
+    ctx.fillText(`${r.boss.name}, tras la función:`, px + 125, py + 186);
     ctx.fillText(`«${this.r.boss.quoteWin}»`, px + 125, py + 202);
 
     // estadísticas

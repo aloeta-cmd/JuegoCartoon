@@ -2,7 +2,8 @@
 // F1: llovizna en abanico, chaparrón por filas y gotas saltarinas.
 // F2: rayos en carriles avisados y granizo que rebota.
 // F3: se parte en dos nubecillas que rebotan por la pantalla.
-import { inkBlob, blobPath, hose, glove, pieEye, stroke, quad, jit, t24, INK } from '../engine/ink.js';
+import { inkBlob, stroke, jit, INK } from '../engine/ink.js';
+import { drawNubarrona } from './nubarrona_art.js';
 import { W, H, GROUND, COL, clamp, rand, lerp } from './consts.js';
 
 const LUMPS = [
@@ -11,6 +12,13 @@ const LUMPS = [
 ];
 
 export const NUBARRONA = {
+  id: 'nubarrona',
+  headline: '¡CHISPA DESPEJA LA TORMENTA!',
+  progressLabel: 'Tormenta despejada',
+  song: 'boss1',
+  photo(ctx, x, y, s, t) {
+    drawNubarrona(ctx, x, y, s, { t, mouth: 0.6, mood: 'ko', hat: true, look: [0, 0], id: 7100 });
+  },
   name: 'Doña Nubarrona',
   subtitle: 'La tormenta de la Plaza del Reloj',
   quoteWin: '¡Se me ha corrido el rímel de tanto llover!',
@@ -482,7 +490,7 @@ export class Nubarrona {
     ctx.globalAlpha = fade;
     const shake = this.ko ? Math.sin(this.koT * 70) * 4 : 0;
     if (this.phase < 3 || !this.minis) {
-      const mood = this.ko ? 'ko' : this.phase === 2 ? 'angry' : 'smug';
+      const mood = this.ko ? 'ko' : this.invuln && this.game.started ? 'shout' : this.arms === 'blow' && this.mouth < 0.4 ? 'blow' : this.phase === 2 ? 'angry' : 'smug';
       drawCloud(ctx, this.x + shake, this.y, 1 + (this.puffUp || 0) * 0.25, {
         t: this.t,
         mouth: this.mouth,
@@ -497,12 +505,12 @@ export class Nubarrona {
       });
     } else {
       for (const m of this.minis) {
-        drawCloud(ctx, m.x + shake, m.y, 0.52, {
+        drawNubarrona(ctx, m.x + shake, m.y, 0.52, {
           t: this.t + m.id,
           mouth: m.mouth,
           squeeze: 0,
           arms: 'flap',
-          mood: this.ko ? 'ko' : 'angry',
+          mood: this.ko ? 'ko' : m.mouth > 0.3 ? 'shout' : 'angry',
           dark: true,
           hit: this.hitFlash,
           hat: m.hat,
@@ -524,187 +532,9 @@ export class Nubarrona {
   }
 }
 
-// Dibuja una nube con cara. o: {t, mouth, squeeze, arms, mood, dark, hit, hat, look, id}
+// Compatibilidad: la nube con cara ahora la dibuja nubarrona_art.js
 export function drawCloud(ctx, x, y, s, o) {
-  const t = t24(o.t);
-  ctx.save();
-  ctx.translate(x, y);
-  const sq = o.squeeze * Math.sin(t * 30) * 0.06;
-  ctx.scale(s * (1 + sq), s * (1 - sq));
-  const breathe = 1 + Math.sin(t * 2.5) * 0.025;
-  const base = o.dark ? COL.cloudDark : COL.cloud;
-  const light = o.dark ? '#7f8ba0' : '#b9c4d2';
-  const hl = o.dark ? '#9aa6ba' : '#dfe6ee';
-
-  // brazos de manguera detrás
-  drawArms(ctx, t, o, false);
-
-  // contorno de tinta
-  ctx.fillStyle = INK;
-  for (const [i, l] of LUMPS.entries()) {
-    blobPath(ctx, l[0] + 2, l[1] + 3, (l[2] + 5) * breathe, (l[2] + 4) * breathe, o.id + i * 7, 1.5);
-    ctx.fill();
-  }
-  // relleno
-  ctx.fillStyle = o.hit > 0.5 ? '#ffffff' : base;
-  for (const [i, l] of LUMPS.entries()) {
-    blobPath(ctx, l[0], l[1], l[2] * breathe, l[2] * breathe * 0.96, o.id + i * 7 + 3, 1.5);
-    ctx.fill();
-  }
-  if (o.hit <= 0.5) {
-    // volumen de acuarela
-    ctx.fillStyle = light;
-    for (const [i, l] of LUMPS.entries()) {
-      if (l[1] > 20) continue;
-      blobPath(ctx, l[0] - l[2] * 0.15, l[1] - l[2] * 0.2, l[2] * 0.7, l[2] * 0.6, o.id + i * 3, 1.5);
-      ctx.fill();
-    }
-    ctx.fillStyle = hl;
-    for (const l of LUMPS) {
-      if (l[1] > -10) continue;
-      ctx.beginPath();
-      ctx.ellipse(l[0] - l[2] * 0.3, l[1] - l[2] * 0.45, l[2] * 0.3, l[2] * 0.16, -0.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // sombra inferior
-    ctx.fillStyle = 'rgba(40,40,70,0.25)';
-    for (const l of LUMPS) {
-      if (l[1] < 20) continue;
-      ctx.beginPath();
-      ctx.ellipse(l[0], l[1] + l[2] * 0.45, l[2] * 0.8, l[2] * 0.35, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // rizos de contorno interior (estilo dibujo)
-    ctx.strokeStyle = 'rgba(27,19,12,0.55)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(-60, 30, 20, 0.2, 1.6);
-    ctx.moveTo(70 + Math.cos(1.2) * 18, 20 + Math.sin(1.2) * 18);
-    ctx.arc(70, 20, 18, 1.2, 2.6);
-    ctx.stroke();
-  }
-
-  // ---- cara ----
-  const [lx, ly] = o.look;
-  const ex = 0;
-  const ey = -4;
-  const blink = (o.t % 4) < 0.1 && o.mood !== 'ko' ? 1 : 0;
-  if (o.mood === 'ko') {
-    // ojos en espiral
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 3;
-    for (const sx of [-30, 26]) {
-      ctx.beginPath();
-      for (let a = 0; a < 14; a += 0.4) ctx.lineTo(ex + sx + Math.cos(a + t * 12) * a * 1.4, ey + Math.sin(a + t * 12) * a * 1.4);
-      ctx.stroke();
-    }
-  } else {
-    pieEye(ctx, ex - 30, ey, 15, 22, lx, ly, o.id + 300, blink);
-    pieEye(ctx, ex + 26, ey, 15, 22, lx, ly, o.id + 310, blink);
-    // pestañas de dama
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    for (const [sx, dir] of [[-30, -1], [26, 1]]) {
-      for (let k = -1; k <= 1; k++) {
-        ctx.moveTo(ex + sx + k * 7 + dir * 4, ey - 20);
-        ctx.lineTo(ex + sx + k * 10 + dir * 6, ey - 30);
-      }
-    }
-    ctx.stroke();
-  }
-  // cejas
-  const angry = o.mood === 'angry';
-  stroke(ctx, quad(ex - 48, ey - (angry ? 30 : 38), ex - 32, ey - (angry ? 36 : 46), ex - 12, ey - (angry ? 24 : 40), 6), 6, INK, o.id + 400, 0.7);
-  stroke(ctx, quad(ex + 8, ey - (angry ? 24 : 40), ex + 26, ey - (angry ? 36 : 46), ex + 42, ey - (angry ? 30 : 38), 6), 6, INK, o.id + 410, 0.7);
-  // coloretes
-  ctx.fillStyle = 'rgba(214,96,90,0.45)';
-  ctx.beginPath();
-  ctx.ellipse(ex - 52, ey + 24, 13, 8, 0, 0, Math.PI * 2);
-  ctx.ellipse(ex + 50, ey + 24, 13, 8, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // boca
-  const mo = o.mood === 'ko' ? 0.6 : o.mouth;
-  if (mo > 0.1) {
-    inkBlob(ctx, ex - 4, ey + 42, 20 * (0.6 + mo * 0.4), 15 * mo + 4, '#6b1d14', 3, o.id + 500);
-    inkBlob(ctx, ex - 4, ey + 47 + 6 * mo, 10, 5 * mo, '#d9665a', 0.5, o.id + 510);
-  } else if (angry) {
-    stroke(ctx, quad(ex - 26, ey + 46, ex - 4, ey + 32, ex + 18, ey + 46, 8), 5, INK, o.id + 520, 0.6);
-  } else {
-    // sonrisa pícara con labios pintados
-    inkBlob(ctx, ex - 4, ey + 38, 17, 6, '#c23b3b', 2, o.id + 530);
-    stroke(ctx, quad(ex - 22, ey + 34, ex - 4, ey + 46, ex + 16, ey + 33, 8), 3.5, INK, o.id + 540, 0.6);
-  }
-
-  // ---- sombrerito con flor ----
-  if (o.hat) {
-    ctx.save();
-    ctx.translate(-30, -92);
-    ctx.rotate(-0.25 + Math.sin(t * 3) * 0.04);
-    inkBlob(ctx, 0, 6, 40, 9, '#6a3f7a', 3, o.id + 600);
-    inkBlob(ctx, 0, -8, 26, 16, '#7d4b8f', 3, o.id + 610);
-    inkBlob(ctx, -2, 2, 26, 4, COL.red, 1.5, o.id + 615);
-    // flor
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2 + t;
-      inkBlob(ctx, 22 + Math.cos(a) * 7, -12 + Math.sin(a) * 7, 5.5, 5.5, '#f2a7b5', 1.5, o.id + 620 + k);
-    }
-    inkBlob(ctx, 22, -12, 4, 4, COL.gold, 1.5, o.id + 630);
-    // plumita
-    stroke(ctx, quad(-14, -20, -30, -50, -8, -62, 8), 5, '#e9edf5', o.id + 640, 0.9);
-    ctx.restore();
-  }
-  if (o.bow) {
-    inkBlob(ctx, -18, -78, 14, 9, COL.red, 2.5, o.id + 650, 0.4);
-    inkBlob(ctx, 10, -80, 14, 9, COL.red, 2.5, o.id + 651, -0.4);
-    inkBlob(ctx, -4, -79, 6, 6, '#a3301f', 2, o.id + 652);
-  }
-
-  drawArms(ctx, t, o, true);
-  ctx.restore();
-}
-
-function drawArms(ctx, t, o, front) {
-  const side = front ? 1 : -1;
-  const sx = side * 112;
-  const sy = 18;
-  let hx, hy, ang, open = 1;
-  switch (o.arms) {
-    case 'up':
-      hx = side * 150 + Math.sin(t * 20) * 6;
-      hy = -90;
-      ang = -Math.PI / 2 + side * 0.3;
-      break;
-    case 'blow':
-      hx = side * 60;
-      hy = 80;
-      ang = side > 0 ? Math.PI * 0.8 : Math.PI * 0.2;
-      open = 0;
-      break;
-    case 'wring':
-      hx = side * 40 + Math.sin(t * 25) * 10 * side;
-      hy = 100;
-      ang = Math.PI / 2;
-      open = 0;
-      break;
-    case 'flap':
-      hx = side * 150;
-      hy = 10 + Math.sin(t * 14 + side) * 24;
-      ang = side > 0 ? 0 : Math.PI;
-      break;
-    default:
-      // en jarras / gesticulando
-      hx = side * 150;
-      hy = 40 + Math.sin(t * 3 + side) * 10;
-      ang = side > 0 ? 0.4 : Math.PI - 0.4;
-  }
-  if (o.mood === 'ko') {
-    hx = side * 160;
-    hy = 70 + Math.sin(t * 20) * 10;
-    ang = Math.PI / 2;
-  }
-  hose(ctx, sx, sy, hx, hy, side * 22, 7, o.id + (front ? 700 : 710));
-  glove(ctx, hx, hy, ang, 1.6, o.id + (front ? 720 : 730), open);
+  drawNubarrona(ctx, x, y, s, o);
 }
 
 function drawBolt(ctx, x, y0, y1, w, id, absorbed) {

@@ -40,6 +40,19 @@ export const SONGS = {
     ],
     form: [0, 1, 0, 2],
   },
+  boss2: {
+    tempo: 188,
+    key: 55, // Sol: marcha de instrucción a dos tiempos
+    lead: 'clarinet',
+    seed: 41,
+    bars: [
+      [0, 'M6'], [0, 'M6'], [7, '7'], [7, '7'],
+      [7, '7'], [7, '7'], [0, 'M6'], [[0, 'M6'], [7, '7']],
+      [5, 'M6'], [6, 'dim'], [0, 'M6'], [9, '7'],
+      [2, '7'], [7, '7'], [0, 'M6'], [7, '7'],
+    ],
+    form: [0, 0, 1, 2],
+  },
   menu: {
     tempo: 128,
     key: 58, // Si bemol

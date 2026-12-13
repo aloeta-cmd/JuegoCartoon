@@ -20,10 +20,10 @@ const app = {
   cache: {},
   scene: null,
   scale: 1,
-  startFight() {
+  startFight(id = 'nubarrona') {
     this.audio.init();
     this.maybeFullscreen();
-    this.scene = new Fight(this);
+    this.scene = new Fight(this, id);
   },
   goMenu() {
     this.scene = new Menu(this);
