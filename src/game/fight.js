@@ -75,6 +75,7 @@ export class Fight {
     this.endT = 0;
     this.player.locked = true;
     this.player.iframes = 99;
+    this.player.victory = true;
     this.audio.stop();
     this.audio.sfx('victory');
   }

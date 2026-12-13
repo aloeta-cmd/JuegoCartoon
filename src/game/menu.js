@@ -25,8 +25,11 @@ export class Menu {
     this.bg = app.cache.menuBg || (app.cache.menuBg = paintMenuBg());
     // Chispa saluda en la marquesina
     this.mascot = new Player({ audio: { sfx() {} }, fx: { puff() {} }, film: {}, shots: [] });
-    this.mascot.x = 160;
-    this.mascot.y = 470;
+    this.mascot.x = 175;
+    this.mascot.y = 500;
+    this.mascot.drawScale = 1.55;
+    this.mascot.wave = true;
+    this.mascot.animOnly(0.01);
     this.msg = '';
     this.msgT = 0;
     document.body.classList.remove('playing');
@@ -37,7 +40,7 @@ export class Menu {
     const audio = this.app.audio;
     this.t += dt;
     this.msgT -= dt;
-    this.mascot.t += dt;
+    this.mascot.animOnly(dt);
     if (this.mode === 'title') {
       if (inp.ok() || inp.pressed('pause') || inp.tap) {
         this.app.cache.menuSeen = true;
@@ -115,8 +118,6 @@ export class Menu {
     cardText(ctx, 'La Función de Medianoche', W / 2, 160, 30, '#f3e6c4', INK, 'center', 6110);
 
     // Chispa saludando
-    this.mascot.shooting = Math.sin(t * 2) > 0.6;
-    this.mascot.aim = [0.7, -0.7];
     this.mascot.draw(ctx);
 
     if (this.mode === 'title') {

@@ -1,5 +1,7 @@
 // Chispa, la luciérnaga de goma.
-import { inkBlob, hose, glove, pieEye, stroke, quad, jit, t24, INK } from '../engine/ink.js';
+import { jit, INK } from '../engine/ink.js';
+import { ChispaAnim } from './chispa_anim.js';
+import { drawChispa, drawGhost } from './chispa_art.js';
 import { W, GROUND, COL, clamp } from './consts.js';
 
 export const WEAPONS = [
@@ -16,11 +18,12 @@ const DASH_T = 0.19;
 const FLASH_WIN = 0.2;
 const FLASH_CD = 0.38;
 export const METER_MAX = 5;
+export const ART_SCALE = 0.88;
 
 export class Player {
   constructor(game) {
     this.game = game;
-    this.x = 160;
+    this.x = 250;
     this.y = GROUND;
     this.vx = 0;
     this.vy = 0;
@@ -51,6 +54,11 @@ export class Player {
     this.dead = false;
     this.locked = false;
     this.stats = { hits: 0, flashes: 0, supers: 0 };
+    this.anim = new ChispaAnim();
+    this.pose = null;
+    this.ghosts = [];
+    this.victory = false;
+    this.wave = false;
   }
 
   get box() {
@@ -63,6 +71,21 @@ export class Player {
   }
 
   update(dt, inp) {
+    const wasGround = this.onGround;
+    const wasFace = this.face;
+    const wasDash = this.dashT > 0;
+    this.step(dt, inp);
+    if (wasDash && this.dashT <= 0) this.anim.fire('dashEnd');
+    if (wasFace !== this.face && this.onGround && !(this.dashT > 0)) this.anim.fire('turn');
+    if (!wasGround && this.onGround && this.dead) this.anim.fire('land');
+    // fantasmas del dash
+    if (this.dashT > 0 && this.pose && Math.floor(this.t * 60) % 3 === 0) this.ghosts.push({ x: this.x, y: this.y, face: this.face, pose: this.pose, life: 0.18 });
+    for (const g of this.ghosts) g.life -= dt;
+    this.ghosts = this.ghosts.filter((g) => g.life > 0);
+    this.pose = this.anim.update(dt, this.animState());
+  }
+
+  step(dt, inp) {
     this.t += dt;
     this.iframes = Math.max(0, this.iframes - dt);
     this.fireCd -= dt;
@@ -70,11 +93,21 @@ export class Player {
     this.flashCd -= dt;
     this.flashGlow = Math.max(0, this.flashGlow - dt * 1.6);
     this.hurtT = Math.max(0, this.hurtT - dt);
+    this.hurtBlink = Math.max(0, (this.hurtBlink || 0) - dt);
     this.squash += (1 - this.squash) * Math.min(1, dt * 14);
 
-    if (this.dead) {
-      this.vy += GRAV * 0.3 * dt;
+    if (this.dead || this.victory) {
+      this.vx *= 0.9;
+      this.x = clamp(this.x + this.vx * dt, 20, W - 20);
+      this.vy += GRAV * dt;
       this.y += this.vy * dt;
+      if (this.y >= GROUND) {
+        if (!this.onGround) this.game.fx.puff(this.x, GROUND - 4, 10, 'rgba(240,225,190,0.8)');
+        this.y = GROUND;
+        this.vy = 0;
+        this.onGround = true;
+      } else this.onGround = false;
+      this.shooting = false;
       return;
     }
 
@@ -130,6 +163,7 @@ export class Player {
       this.coyote = 0;
       this.jumpBuf = 0;
       this.squash = 1.35;
+      this.anim.fire('jump');
       this.game.audio.sfx('jump');
     }
     if (!held('jump') && this.vy < -260) this.vy += GRAV * 1.6 * dt; // salto variable
@@ -139,6 +173,7 @@ export class Player {
     if (this.y >= GROUND) {
       if (!this.onGround) {
         this.squash = 0.7;
+        this.anim.fire('land');
         this.game.audio.sfx('land');
         this.game.fx.puff(this.x - 10, GROUND - 4, 7, 'rgba(240,225,190,0.8)');
         this.game.fx.puff(this.x + 10, GROUND - 4, 7, 'rgba(240,225,190,0.8)');
@@ -175,13 +210,35 @@ export class Player {
   }
 
   handPos() {
-    const [ax, ay] = this.aim;
-    const sy = this.duck ? this.y - 18 : this.y - 36;
-    return [this.x + ax * 26, sy + ay * 22];
+    // misma geometría que el brazo que apunta en chispa_anim.js
+    const p = this.pose;
+    const S = ART_SCALE;
+    const lean = p ? p.lean : 0.03;
+    const hipY = -26 + (p ? p.hipY : 0);
+    const sx = p ? p.sx : 1;
+    const sy = p ? p.sy : 1;
+    const ax = this.aim[0] * this.face;
+    const ay = this.aim[1];
+    const ang = Math.atan2(ay, ax) - lean;
+    let hx = 4.5 + Math.cos(ang) * 21;
+    let hy = -24 + Math.sin(ang) * 21;
+    const d = Math.hypot(hx - 2.5, hy + 45);
+    if (d < 30) {
+      hx = 2.5 + ((hx - 2.5) * 30) / d;
+      hy = -45 + ((hy + 45) * 30) / d;
+    }
+    hx += Math.cos(ang) * 22;
+    hy += Math.sin(ang) * 22;
+    const c = Math.cos(lean);
+    const sn = Math.sin(lean);
+    const wx = hx * c - hy * sn;
+    const wy = hipY + hx * sn + hy * c;
+    return [this.x + wx * sx * S * this.face, this.y + wy * sy * S];
   }
 
   fire() {
     const g = this.game;
+    this.anim.fire('shot');
     const [ax, ay] = this.aim;
     const [hx, hy] = this.handPos();
     if (this.charged > 0) {
@@ -212,6 +269,7 @@ export class Player {
 
   fogonazo() {
     this.meter = 0;
+    this.anim.fire('super');
     this.iframes = Math.max(this.iframes, 1.4);
     this.stats.supers++;
     this.game.superFlash(this);
@@ -233,6 +291,7 @@ export class Player {
     const g = this.game;
     this.flashT = FLASH_WIN * 0.6; // permite encadenar
     this.flashGlow = 1;
+    this.anim.fire('flashHit');
     this.iframes = Math.max(this.iframes, 0.45);
     this.meter = Math.min(METER_MAX, this.meter + 1);
     this.charged = Math.min(3, this.charged + 1);
@@ -255,6 +314,8 @@ export class Player {
     this.stats.hits++;
     this.iframes = 1.7;
     this.hurtT = 0.35;
+    this.hurtBlink = 1.7;
+    this.anim.fire('hurt');
     this.vy = -420;
     this.onGround = false;
     this.vx = -this.face * 200;
@@ -264,181 +325,112 @@ export class Player {
     this.game.fx.burst(cx, cy, '#ffffff');
     if (this.hp <= 0) {
       this.dead = true;
-      this.vy = -500;
+      this.vy = -520;
       this.game.onPlayerDead();
     }
   }
 
-  // ---------------- Dibujo ----------------
+  // ---------------- Animación y dibujo ----------------
+  animState() {
+    return {
+      onGround: this.onGround,
+      vx: this.dashT > 0 ? this.face * 640 : this.vx,
+      vy: this.vy,
+      duck: this.duck,
+      dashing: this.dashT > 0,
+      shooting: this.shooting || this.fireCd > -0.12,
+      aim: [this.aim[0], this.aim[1]],
+      flashing: this.flashT > 0,
+      meter: Math.min(1, this.meter / METER_MAX + this.charged * 0.06),
+      dead: this.dead && this.onGround,
+      victory: this.victory,
+      wave: this.wave,
+    };
+  }
+
+  // sólo anima (para el menú)
+  animOnly(dt) {
+    this.t += dt;
+    this.pose = this.anim.update(dt, this.animState());
+  }
+
   draw(ctx) {
-    const blinkHide = this.iframes > 0 && this.hurtT <= 0 && this.flashGlow <= 0 && Math.floor(this.t * 20) % 2 === 0;
-    const t = t24(this.t);
-    const f = this.face;
+    const pose = this.pose;
+    if (!pose) return;
+    const S = ART_SCALE * (this.drawScale || 1);
+    const blinkHide = this.hurtBlink > 0 && this.hurtT <= 0 && !this.victory && !this.dead && Math.floor(this.t * 20) % 2 === 0;
     ctx.save();
     ctx.translate(Math.round(this.x), Math.round(this.y));
 
-    // halo de luz del abdomen (luz de luciérnaga)
-    const pulse = 0.75 + 0.25 * Math.sin(t * 6);
-    const glowR = 60 + this.flashGlow * 70 + (this.flashT > 0 ? 25 : 0);
-    const gg = ctx.createRadialGradient(-f * 14, -26, 2, -f * 14, -26, glowR);
-    gg.addColorStop(0, `rgba(255,236,140,${0.45 * pulse + this.flashGlow * 0.4})`);
-    gg.addColorStop(1, 'rgba(255,236,140,0)');
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = gg;
-    ctx.fillRect(-f * 14 - glowR, -26 - glowR, glowR * 2, glowR * 2);
-    ctx.globalCompositeOperation = 'source-over';
-
-    if (blinkHide) {
+    // fantasmas del dash (multiplicación del dibujo)
+    for (const g of this.ghosts) {
+      ctx.save();
+      ctx.translate(g.x - this.x, g.y - this.y);
+      ctx.scale(g.face * S, S);
+      drawGhost(ctx, g.pose, '#f2b84b', 0.28 * (g.life / 0.18));
       ctx.restore();
-      return;
     }
-
-    if (this.dead) ctx.rotate(Math.sin(this.t * 10) * 0.3);
-
-    // squash & stretch
-    const sq = this.squash;
-    ctx.scale(f / Math.sqrt(sq) , sq);
-    if (this.dashT > 0) ctx.transform(1, 0, -0.35, 1, 0, 0);
-    if (this.duck) ctx.scale(1.15, 0.62);
-
-    const air = !this.onGround;
-    const run = Math.abs(this.vx) > 30 && !air;
-    const ph = run ? Math.floor(this.runPhase * 2.2) / 2.2 : 0;
-    const bob = run ? Math.abs(Math.sin(ph)) * -4 : Math.sin(t * 3) * 1.2;
-
-    // ---- alas ----
-    const flap = air ? Math.sin(t * 50) : Math.sin(t * 4) * 0.3;
-    ctx.save();
-    ctx.globalAlpha = 0.55;
-    inkBlob(ctx, -10, -50 + bob, 12, 6 + flap * 3, '#cfe9f2', 1.5, 40, -0.9 + flap * 0.4);
-    inkBlob(ctx, -4, -52 + bob, 11, 5 + flap * 3, '#e5f5fa', 1.5, 44, -1.3 + flap * 0.4);
-    ctx.restore();
-
-    // ---- brazo trasero ----
-    const sh = [-3, -36 + bob];
-    const swing = run ? Math.sin(ph + Math.PI) * 10 : 0;
-    const backHand = [-15 + swing, -22 + bob];
-    hose(ctx, sh[0], sh[1], backHand[0], backHand[1], 5, 4.2, 60);
-    glove(ctx, backHand[0], backHand[1], Math.PI / 2 + 0.4, 0.8, 61);
-
-    // ---- piernas ----
-    const hip = [0, -18 + bob];
-    let l1, l2;
-    if (air) {
-      l1 = [-8, -4];
-      l2 = [9, -8];
-    } else if (run) {
-      l1 = [Math.sin(ph) * 14, -Math.max(0, Math.cos(ph)) * 8];
-      l2 = [Math.sin(ph + Math.PI) * 14, -Math.max(0, Math.cos(ph + Math.PI)) * 8];
-    } else {
-      l1 = [-7, 0];
-      l2 = [8, 0];
-    }
-    for (const [i, l] of [l1, l2].entries()) {
-      hose(ctx, hip[0] + (i ? 4 : -4), hip[1], l[0], l[1] - 4, (i ? -1 : 1) * 4, 4.5, 70 + i * 5);
-      inkBlob(ctx, l[0] + 5, l[1] - 3, 9, 5, COL.boot, 2, 80 + i * 3);
-      inkBlob(ctx, l[0] + 7, l[1] - 5, 3, 1.5, 'rgba(255,255,255,0.35)', 0.1, 90 + i);
-    }
-
-    // ---- abdomen luminoso ----
-    const tailGlow = 0.7 + 0.3 * pulse + this.flashGlow;
-    const tailCol = this.flashT > 0 ? COL.glowHot : `rgb(255,${Math.floor(200 + 30 * tailGlow)},${Math.floor(90 + 60 * this.flashGlow)})`;
-    inkBlob(ctx, -15, -26 + bob, 14, 10.5, tailCol, 2.5, 100, -0.35);
-    ctx.strokeStyle = 'rgba(120,80,20,0.6)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-12, -35 + bob);
-    ctx.quadraticCurveTo(-16, -26 + bob, -11, -17 + bob);
-    ctx.moveTo(-19, -34 + bob);
-    ctx.quadraticCurveTo(-23, -27 + bob, -19, -19 + bob);
-    ctx.stroke();
-
-    // ---- cuerpo ----
-    inkBlob(ctx, 0, -31 + bob, 11.5, 14, INK, 1, 110);
-    // pajarita roja
-    inkBlob(ctx, 3, -42 + bob, 4, 3, COL.red, 1.5, 112, 0.3);
-    inkBlob(ctx, 9, -41 + bob, 4, 3, COL.red, 1.5, 113, -0.3);
-
-    // ---- cabeza ----
-    const hx = 4;
-    const hy = -58 + bob;
-    // antenas
-    const ant = Math.sin(t * 7) * 3 + (air ? -4 : 0);
-    hose(ctx, hx - 2, hy - 15, hx - 12 + ant, hy - 32, 5, 2.6, 120);
-    hose(ctx, hx + 6, hy - 15, hx + 12 + ant, hy - 33, -5, 2.6, 121);
-    inkBlob(ctx, hx - 12 + ant, hy - 33, 4, 4, COL.glow, 1.5, 122);
-    inkBlob(ctx, hx + 12 + ant, hy - 34, 4, 4, COL.glow, 1.5, 123);
-    inkBlob(ctx, hx, hy, 17, 16, INK, 1, 130);
-    // máscara de la cara
-    ctx.fillStyle = '#f6dcb4';
-    ctx.beginPath();
-    ctx.ellipse(hx + 6, hy + 4, 12, 10.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(hx + 3, hy - 4, 6.5, 8, -0.2, 0, Math.PI * 2);
-    ctx.ellipse(hx + 12, hy - 4, 6.5, 8, 0.2, 0, Math.PI * 2);
-    ctx.fill();
-    // ojos de pastel
-    const blink = (this.t % 3.2) < 0.08 ? 1 : 0;
-    const look = this.aim[1] * 0.8;
-    const hurt = this.hurtT > 0 || this.dead;
-    if (hurt) {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.2;
-      for (const ex of [hx + 3, hx + 13]) {
-        ctx.beginPath();
-        ctx.moveTo(ex - 3, hy - 7);
-        ctx.lineTo(ex + 3, hy - 1);
-        ctx.moveTo(ex + 3, hy - 7);
-        ctx.lineTo(ex - 3, hy - 1);
-        ctx.stroke();
+    if (this.dashT > 0) {
+      ctx.strokeStyle = 'rgba(29,20,13,0.6)';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const yy = -14 - i * 14;
+        ctx.moveTo(-this.face * (34 + i * 6), yy);
+        ctx.lineTo(-this.face * (70 + i * 10), yy);
       }
-    } else {
-      pieEye(ctx, hx + 3, hy - 4, 4.6, 7, 0.6, look, 140, blink);
-      pieEye(ctx, hx + 13, hy - 4, 4.6, 7, 0.6, look, 145, blink);
+      ctx.stroke();
     }
-    // nariz y sonrisa
-    inkBlob(ctx, hx + 11, hy + 4, 3.2, 2.6, '#d4553b', 1.2, 150);
-    if (hurt) {
-      inkBlob(ctx, hx + 9, hy + 11, 4, 3, '#7a1f12', 1.5, 152);
-    } else if (this.shooting || this.flashGlow > 0) {
-      inkBlob(ctx, hx + 9, hy + 10, 5, 3.6, '#7a1f12', 1.6, 153);
-      inkBlob(ctx, hx + 9, hy + 12, 3, 1.5, '#e06a5a', 0.1, 154);
-    } else {
-      stroke(ctx, quad(hx + 2, hy + 8, hx + 9, hy + 14, hx + 16, hy + 7, 6), 2.2, INK, 155, 0.6);
+
+    if (!blinkHide) {
+      ctx.save();
+      ctx.scale(this.face * S, S);
+      drawChispa(ctx, pose, { t: this.t, id: 1 });
+      ctx.restore();
     }
-    // gorrita de farolero
-    inkBlob(ctx, hx - 2, hy - 13, 11, 5.5, COL.teal, 2, 160, -0.2);
-    inkBlob(ctx, hx + 9, hy - 12, 7, 2.2, COL.teal, 1.6, 161, 0.05);
 
-    // ---- brazo delantero (apunta) ----
-    const ax = this.aim[0] * f;
-    const ay = this.aim[1];
-    const fs = [3, -36 + bob];
-    const reach = this.shooting ? 25 : 14;
-    const hand = this.shooting || this.fireCd > -0.2 ? [fs[0] + ax * reach + 4, fs[1] + ay * reach] : [fs[0] + 12, fs[1] + 12];
-    hose(ctx, fs[0], fs[1], hand[0], hand[1], -4, 4.2, 170);
-    const kick = this.fireCd > WEAPONS[this.weapon].rate * 0.6 ? -2 : 0;
-    glove(ctx, hand[0] + ax * kick, hand[1] + ay * kick, Math.atan2(ay, ax), 0.85, 171, this.shooting ? 1 : 0);
-
+    // estrellitas de mareo al perder
+    if (this.dead && this.onGround) {
+      for (let i = 0; i < 3; i++) {
+        const a = this.t * 4 + (i * Math.PI * 2) / 3;
+        drawStar(ctx, Math.cos(a) * 26 + this.face * 2, -78 + Math.sin(a) * 6, 6);
+      }
+    }
     ctx.restore();
 
-    // ventana de Destello: anillo de luz alrededor
+    // ventana de Destello: anillo de rayitos alrededor
     if (this.flashT > 0) {
       const [cx, cy] = this.center();
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(255,240,170,0.9)';
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,236,160,0.95)';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      const r = 40 + jit(9) * 2;
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2 + this.t * 6;
+      const r = 44 + jit(9) * 2;
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2 + this.t * 5;
         ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-        ctx.lineTo(cx + Math.cos(a) * (r + 10), cy + Math.sin(a) * (r + 10));
+        ctx.lineTo(cx + Math.cos(a) * (r + 11), cy + Math.sin(a) * (r + 11));
       }
       ctx.stroke();
       ctx.restore();
     }
   }
+}
+
+function drawStar(ctx, x, y, r) {
+  ctx.fillStyle = '#ebbd52';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+    const rr = i % 2 ? r * 0.45 : r;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 }
